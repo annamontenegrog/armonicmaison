@@ -35,11 +35,14 @@
     var paso = 360 / N;
     var angulo = 0, velocidad = 0, ultimoToque = 0;
     var radio = 0;
+    var perchas = [];
+    var balanceo = 0, velBalanceo = 0, encima = false;
 
     function construirPerchero() {
         var carta = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--carta")) || 200;
         radio = Math.max((carta * 0.82) / Math.tan(Math.PI / N), carta * 0.9);
         aro.innerHTML = "";
+        perchas = [];
 
         var barra = document.createElement("div");
         barra.className = "perchero__barra";
@@ -51,7 +54,7 @@
         CAMISETAS.forEach(function (c, i) {
             var percha = document.createElement("div");
             percha.className = "percha" + (c.pronto ? " percha--pronto" : "");
-            percha.style.transform = "rotateY(" + (i * paso) + "deg) translateZ(" + radio + "px)";
+            perchas.push(percha);
 
             ["frente", "atras"].forEach(function (lado) {
                 var cara = document.createElement("button");
@@ -74,6 +77,18 @@
 
     function pintar() {
         aro.style.transform = "translateZ(" + (-radio) + "px) rotateX(-9deg) rotateY(" + angulo + "deg)";
+        perchas.forEach(function (p, i) {
+            // profundidad: +1 = de frente al foco, 0 = de lado, -1 = atrás
+            var d = Math.cos((i * paso + angulo) * Math.PI / 180);
+            var brillo = d >= 0 ? 0.7 + 0.3 * d : 0.7 + 0.32 * d;
+            var opacidad = d >= 0 ? 1 : 1 + 0.45 * d;
+            var desenfoque = d >= 0 ? 0 : -d * 1.8;
+            p.style.setProperty("--brillo", brillo.toFixed(3));
+            p.style.setProperty("--opacidad", opacidad.toFixed(3));
+            p.style.setProperty("--desenfoque", desenfoque.toFixed(2) + "px");
+            p.style.zIndex = Math.round((d + 1) * 100);
+            p.style.transform = "rotateY(" + (i * paso) + "deg) translateZ(" + radio + "px) rotateZ(" + balanceo.toFixed(2) + "deg)";
+        });
     }
 
     function bucle(t) {
@@ -83,14 +98,25 @@
         } else if (Math.abs(velocidad) >= 0.02) {
             angulo += velocidad;
             velocidad *= 0.95;
-        } else if (!reducido && t - ultimoToque > 2500 && !vistaAbierta) {
+        } else if (!reducido && !encima && t - ultimoToque > 2500 && !vistaAbierta) {
             angulo -= 0.12;
+        }
+        if (arrastre.activo) velocidad *= 0.85;
+        // balanceo: las camisetas se inclinan por la inercia, como tela colgada con peso
+        if (!reducido) {
+            var objetivo = Math.max(-9, Math.min(9, -velocidad * 2.2));
+            velBalanceo += (objetivo - balanceo) * 0.07;
+            velBalanceo *= 0.86;
+            balanceo += velBalanceo;
         }
         if (!quieto || arrastre.activo || !reducido) pintar();
         requestAnimationFrame(bucle);
     }
 
     var arrastre = { activo: false, x: 0, inicioX: 0, movido: false, id: null };
+    escena.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") encima = true; });
+    escena.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { encima = false; ultimoToque = performance.now() - 1500; } });
+    escena.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" && !arrastre.activo) encima = true; });
     escena.addEventListener("pointerdown", function (e) {
         if (e.button !== 0) return;
         arrastre = { activo: true, x: e.clientX, inicioX: e.clientX, movido: false, id: e.pointerId };

@@ -19,11 +19,11 @@ window.CAMISETAS = [
         precio: "",
         tallas: ["S", "M", "L", "XL"]
     },
-    { id: "pronto-1", pronto: true, color: "#D7262B" },
-    { id: "pronto-2", pronto: true, color: "#F4C21B" },
-    { id: "pronto-3", pronto: true, color: "#1E9E48" },
-    { id: "pronto-4", pronto: true, color: "#2361C4" },
-    { id: "pronto-5", pronto: true, color: "#F07A1A" }
+    { id: "pronto-1", pronto: true, color: "#B8363C" },
+    { id: "pronto-2", pronto: true, color: "#C99A2E" },
+    { id: "pronto-3", pronto: true, color: "#2F7A56" },
+    { id: "pronto-4", pronto: true, color: "#3A5F9E" },
+    { id: "pronto-5", pronto: true, color: "#B8642A" }
 ];
 
 window.WHATSAPP = "573337695189";
