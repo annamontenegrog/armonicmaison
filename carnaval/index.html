@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carnaval Drop | Armonic Maison</title>
+    <meta name="description" content="Carnaval Drop de Armonic Maison: camisetas edición Carnaval. Gira la camiseta, mira el detalle y pídela por WhatsApp.">
+    <!-- BORRADOR: quitar esta línea el día del lanzamiento para que Google indexe la página. -->
+    <meta name="robots" content="noindex">
+    <meta property="og:title" content="Carnaval Drop | Armonic Maison">
+    <meta property="og:description" content="Camisetas edición Carnaval. El propio parche.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://armonicmaison.com/carnaval">
+    <meta property="og:image" content="https://armonicmaison.com/carnaval/img/315-vibes-espalda.webp">
+    <link rel="canonical" href="https://armonicmaison.com/carnaval">
+    <link rel="icon" type="image/png" href="/assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/img/icono.png">
+    <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/glacial-indifference-2">
+    <link rel="preload" href="/assets/fonts/TAN-Garland.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/carnaval/carnaval.css">
+</head>
+<body>
+    <header class="cab">
+        <a class="cab__logo" href="/" aria-label="Armonic Maison, volver al catálogo">
+            <img src="/assets/img/logo-blanco.png" alt="Armonic Maison" height="34">
+        </a>
+        <span class="cab__sello">carnaval <em>edition</em></span>
+    </header>
+
+    <main>
+        <section class="portada" aria-labelledby="titulo">
+            <p class="portada__pre">Armonic Maison presenta</p>
+            <h1 id="titulo" class="portada__titulo">
+                <span class="c-rojo">Car</span><span class="c-amarillo">na</span><span class="c-verde">val</span>
+                <span class="portada__drop">Drop</span>
+            </h1>
+            <p class="portada__texto">El propio parche. Gira el perchero y toca una camiseta para verla de cerca.</p>
+        </section>
+
+        <!-- Perchero giratorio -->
+        <section class="perchero" aria-label="Camisetas del drop">
+            <div class="perchero__escena" id="escena">
+                <div class="perchero__aro" id="aro"></div>
+            </div>
+            <p class="perchero__ayuda"><i class="fas fa-hand-pointer" aria-hidden="true"></i> Arrastra para girar · Toca una camiseta</p>
+        </section>
+
+        <section class="info">
+            <div class="info__item"><span class="punto c-rojo-bg"></span><p><strong>Edición limitada</strong> Pocas unidades por diseño.</p></div>
+            <div class="info__item"><span class="punto c-amarillo-bg"></span><p><strong>Tallas S a XL</strong> Corte oversize, algodón.</p></div>
+            <div class="info__item"><span class="punto c-verde-bg"></span><p><strong>Pide por WhatsApp</strong> Eliges diseño y talla, y nos escribes.</p></div>
+        </section>
+    </main>
+
+    <footer class="pie">
+        <a href="/">← Volver al catálogo de zapatos</a>
+        <span>Armonic Maison · Barranquilla</span>
+    </footer>
+
+    <!-- Vista de la camiseta -->
+    <div class="vista" id="vista" role="dialog" aria-modal="true" aria-labelledby="vistaNombre" hidden>
+        <div class="vista__fondo" data-cerrar></div>
+        <div class="vista__caja">
+            <button class="vista__cerrar" type="button" data-cerrar aria-label="Cerrar"><i class="fas fa-times" aria-hidden="true"></i></button>
+
+            <div class="visor" id="visor">
+                <div class="visor__marco" id="visorMarco">
+                    <div class="visor__zoom" id="visorZoom">
+                        <div class="visor__giro" id="visorGiro">
+                            <img class="visor__cara visor__cara--frente" id="visorFrente" alt="" draggable="false">
+                            <img class="visor__cara visor__cara--espalda" id="visorEspalda" alt="" draggable="false">
+                        </div>
+                    </div>
+                </div>
+                <div class="visor__sombra" aria-hidden="true"></div>
+                <div class="visor__controles">
+                    <button type="button" class="chip is-activo" data-lado="frente">Frente</button>
+                    <button type="button" class="chip" data-lado="espalda">Espalda</button>
+                    <button type="button" class="chip chip--icono" id="btnZoom" aria-label="Acercar"><i class="fas fa-search-plus" aria-hidden="true"></i></button>
+                </div>
+                <p class="visor__ayuda" id="visorAyuda">Arrastra para girar · Doble clic para hacer zoom</p>
+            </div>
+
+            <div class="detalle">
+                <p class="detalle__pre" id="vistaPre"></p>
+                <h2 class="detalle__nombre" id="vistaNombre"></h2>
+                <p class="detalle__frase" id="vistaFrase"></p>
+                <p class="detalle__precio" id="vistaPrecio"></p>
+
+                <figure class="modelo" id="modelo">
+                    <div class="modelo__medio" id="modeloMedio"></div>
+                    <figcaption>En el modelo</figcaption>
+                </figure>
+
+                <p class="detalle__etiqueta">Elige tu talla</p>
+                <div class="tallas" id="tallas" role="radiogroup" aria-label="Talla"></div>
+
+                <a class="boton-wa is-inactivo" id="pedir" href="#" target="_blank" rel="noopener" aria-disabled="true">
+                    <i class="fab fa-whatsapp" aria-hidden="true"></i> <span id="pedirTexto">Elige una talla</span>
+                </a>
+                <p class="detalle__nota">Se abre WhatsApp con tu pedido escrito; aquí no pagas nada.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+    <script src="/carnaval/camisetas.js"></script>
+    <script src="/carnaval/carnaval.js"></script>
+</body>
+</html>
