@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Armonic Maison | Catálogo de zapatos para mujer</title>
+    <meta name="description" content="Catálogo de Armonic Maison: zapatos para mujer en tallas 34 a 41. Elige tu par y pídelo por WhatsApp.">
+    <meta name="theme-color" content="#FFF7F7">
+    <meta property="og:title" content="Armonic Maison | Catálogo">
+    <meta property="og:description" content="Zapatos para mujer en tallas 34 a 41. Elige tu par y pídelo por WhatsApp.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://armonicmaison.com/">
+    <meta property="og:image" content="https://armonicmaison.com/assets/img/compartir.jpg">
+    <link rel="canonical" href="https://armonicmaison.com/">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="assets/img/icono.png">
+
+    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+    <!-- Texto: Glacial Indifference (licencia libre OFL). Títulos: TAN Garland (assets/fonts). -->
+    <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/glacial-indifference-2">
+    <link rel="preload" href="assets/fonts/TAN-Garland.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/fontawesome.min.css">
+    <link rel="stylesheet" href="assets/css/custom.css">
+</head>
+
+<body>
+    <a class="saltar" href="#catalogo">Ir al catálogo</a>
+
+    <!-- Encabezado -->
+    <header class="cabecera" id="inicio">
+        <div class="container cabecera__fila">
+            <a class="marca" href="#inicio" aria-label="Armonic Maison, inicio">
+                <img src="assets/img/logo.png" alt="Armonic Maison" width="640" height="193">
+            </a>
+            <nav class="menu" aria-label="Secciones">
+                <a href="#catalogo">Catálogo</a>
+                <a href="#tallas">Tallas</a>
+                <a href="#comprar">Cómo comprar</a>
+                <a href="#condiciones">Condiciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Portada -->
+        <section class="portada">
+            <img class="portada__imagen" src="assets/img/portada-sandalias.jpg" alt="Sandalias Armonic Maison en blanco, negro, café y vino" width="1086" height="1448" fetchpriority="high">
+            <div class="container portada__contenido">
+                <h1 class="portada__titulo">Elegancia que se adapta a ti</h1>
+                <p class="portada__texto">Zapatos para mujer en tallas 34 a 41. Eliges tu par y tu talla, y lo pides por WhatsApp.</p>
+                <a class="boton boton--oliva" href="#catalogo">Ver el catálogo</a>
+            </div>
+        </section>
+
+        <!-- Catálogo -->
+        <section class="catalogo" id="catalogo" aria-labelledby="tituloCatalogo">
+            <div class="container">
+                <div class="catalogo__encabezado">
+                    <h2 class="titulo" id="tituloCatalogo">Catálogo</h2>
+                    <p class="catalogo__conteo" id="conteo" aria-live="polite"></p>
+                </div>
+            </div>
+
+            <div class="filtros">
+                <div class="container filtros__fila">
+                    <label class="buscador">
+                        <span class="visually-hidden">Buscar un modelo por nombre</span>
+                        <i class="fa fa-search" aria-hidden="true"></i>
+                        <input type="search" id="buscar" placeholder="Buscar por nombre" autocomplete="off">
+                    </label>
+                    <button type="button" class="chip filtros__boton" id="verFiltros" aria-expanded="false" aria-controls="panelFiltros">
+                        <i class="fa fa-sliders-h" aria-hidden="true"></i> Filtros<span id="filtrosCuenta"></span>
+                    </button>
+                </div>
+                <div class="container filtros__panel" id="panelFiltros" hidden>
+                    <div class="filtros__grupo">
+                        <p class="filtros__titulo" id="tituloTalla">Talla</p>
+                        <div class="filtros__chips" role="group" aria-labelledby="tituloTalla" id="filtroTalla"></div>
+                        <p class="filtros__nota">Todos los modelos vienen del 34 al 41. Primero verás los que tenemos ya en tu talla.</p>
+                    </div>
+                    <div class="filtros__grupo">
+                        <p class="filtros__titulo" id="tituloEntrega">Entrega</p>
+                        <div class="filtros__chips" role="group" aria-labelledby="tituloEntrega">
+                            <button type="button" class="chip chip--entrega" id="soloInmediata" aria-pressed="false">
+                                <i class="fa fa-bolt" aria-hidden="true"></i> Entrega inmediata
+                            </button>
+                        </div>
+                    </div>
+                    <div class="filtros__grupo">
+                        <p class="filtros__titulo" id="tituloPrecio">Precio</p>
+                        <div class="filtros__chips" role="group" aria-labelledby="tituloPrecio">
+                            <button type="button" class="chip" data-rango="bajo" aria-pressed="false">Hasta $85.000</button>
+                            <button type="button" class="chip" data-rango="medio" aria-pressed="false">$100.000 a $110.000</button>
+                            <button type="button" class="chip" data-rango="alto" aria-pressed="false">$120.000 o más</button>
+                        </div>
+                    </div>
+                    <div class="filtros__grupo">
+                        <p class="filtros__titulo" id="tituloColor">Color</p>
+                        <div class="filtros__chips" role="group" aria-labelledby="tituloColor" id="filtroColor"></div>
+                    </div>
+                    <div class="filtros__acciones">
+                        <button type="button" class="boton boton--linea" id="quitarFiltros">Quitar filtros</button>
+                        <button type="button" class="boton boton--oliva" id="cerrarFiltros">Ver modelos</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container">
+                <div class="row g-3 g-md-4" id="rejilla"></div>
+                <div class="vacio" id="vacio" hidden>
+                    <p id="vacioTexto">No hay modelos con ese nombre o precio.</p>
+                    <button type="button" class="boton boton--linea" id="limpiar">Ver todos los modelos</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Guía de tallas -->
+        <section class="tallas" id="tallas" aria-labelledby="tituloTallas">
+            <div class="container">
+                <div class="row g-4 g-lg-5 align-items-start">
+                    <div class="col-lg-5">
+                        <h2 class="titulo" id="tituloTallas">Guía de tallas</h2>
+                        <p>Apoya el pie sobre una hoja, marca el talón y la punta del dedo más largo y mide la distancia en centímetros. Busca esa medida en la tabla.</p>
+                        <p>Si quedas entre dos tallas, elige la más grande.</p>
+                    </div>
+                    <div class="col-lg-6 offset-lg-1">
+                        <table class="tabla-tallas">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Talla</th>
+                                    <th scope="col">Largo del pie (cm)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaTallas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cómo comprar -->
+        <section class="comprar" id="comprar" aria-labelledby="tituloComprar">
+            <div class="container">
+                <h2 class="titulo" id="tituloComprar">Cómo comprar</h2>
+                <ol class="pasos">
+                    <li>
+                        <h3><a href="#catalogo">Elige tu par</a></h3>
+                        <p>Toca el modelo que te gusta en el catálogo y selecciona tu talla.</p>
+                    </li>
+                    <li>
+                        <h3>Pide por WhatsApp</h3>
+                        <p>El botón “Pedir por WhatsApp” abre el chat con el modelo y la talla ya escritos. Solo envías el mensaje.</p>
+                    </li>
+                    <li>
+                        <h3>Confirmamos tu pedido</h3>
+                        <p>Por el chat te confirmamos disponibilidad, forma de pago y envío.</p>
+                    </li>
+                </ol>
+                <p class="comprar__duda">
+                    <a id="waGeneral" href="#" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> ¿Tienes una duda? Escríbenos por WhatsApp</a>
+                </p>
+            </div>
+        </section>
+        <!-- Condiciones de compra -->
+        <section class="condiciones" id="condiciones" aria-labelledby="tituloCondiciones">
+            <div class="container">
+                <h2 class="titulo" id="tituloCondiciones">Condiciones de compra</h2>
+
+                <div class="row g-4 g-lg-5 align-items-start">
+                    <div class="col-lg-7">
+                <details class="plegable" id="encargo" open>
+                    <summary>Compra por encargo</summary>
+                    <div class="plegable__cuerpo">
+                        <p>Si el modelo o la talla que quieres no está para entrega inmediata, lo pedimos por encargo.</p>
+                        <h3>¿Cómo funciona?</h3>
+                        <ol>
+                            <li><strong>Selección del producto.</strong> Elige el modelo, referencia y talla que deseas adquirir.</li>
+                            <li><strong>Abono inicial.</strong> Para confirmar tu pedido, deberás realizar un abono correspondiente al 50% del valor total del producto.</li>
+                            <li><strong>Tiempo de entrega.</strong> Una vez confirmado el pedido y recibido el abono, el tiempo estimado de llegada es de 15 días hábiles, con un plazo máximo de 20 días hábiles.</li>
+                            <li><strong>Pago del saldo.</strong> Una vez el producto llegue, deberás cancelar el 50% restante para coordinar la entrega.</li>
+                            <li><strong>Envío o domicilio.</strong> El costo del domicilio o envío no está incluido en el valor del producto y deberá ser asumido por el comprador.</li>
+                        </ol>
+                        <h3>Importante: condiciones de compra</h3>
+                        <ul>
+                            <li>Los pedidos por encargo se gestionan únicamente después de recibir el abono inicial.</li>
+                            <li>Una vez confirmado el pedido, no se realizan devoluciones de dinero por cambios de opinión o desistimiento voluntario del comprador, sin perjuicio de los derechos de retracto, garantía y demás derechos irrenunciables que establezca la legislación colombiana.</li>
+                            <li>Los tiempos de entrega se cuentan a partir de la confirmación del pedido.</li>
+                            <li>Te mantendremos informado sobre el estado de tu compra.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="plegable" id="envios">
+                    <summary>Domicilios y envíos</summary>
+                    <div class="plegable__cuerpo">
+                        <p>Entregamos a domicilio en Barranquilla y Soledad, y enviamos a todo Colombia.</p>
+                        <h3>Barranquilla y Soledad</h3>
+                        <ul>
+                            <li>El valor del domicilio oscila entre $10.000 y $15.000 COP, dependiendo de la zona de entrega.</li>
+                            <li>El costo del domicilio se cancela por separado y no está incluido en el precio del producto.</li>
+                        </ul>
+                        <h3>Envíos nacionales</h3>
+                        <ul>
+                            <li>Realizamos envíos a diferentes ciudades y municipios de Colombia.</li>
+                            <li>El costo del envío será establecido por la transportadora, de acuerdo con el destino, peso y dimensiones del paquete.</li>
+                            <li>El valor del envío será asumido por el comprador y comunicado antes de despachar el pedido.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="plegable" id="politicas">
+                    <summary>Políticas de compra</summary>
+                    <div class="plegable__cuerpo">
+                        <ul>
+                            <li>Una vez confirmada la disponibilidad del par, el pago debe realizarse lo antes posible para evitar agotados.</li>
+                            <li>Una vez realizada la compra, el cliente tiene 7 días para realizar cambios. Debe enviar el par primero para verificar el estado y luego sí podrá autorizarse el cambio. Debe estar en perfecto estado, sin uso.</li>
+                            <li>Para cambios por talla o referencia, el cliente asume el costo total de los fletes.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                    </div>
+                    <div class="col-lg-5">
+                        <img class="condiciones__imagen" src="assets/img/condiciones.jpg" alt="Armonic Maison" width="1386" height="1732" loading="lazy">
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pie -->
+    <footer class="pie">
+        <div class="container pie__fila">
+            <a class="marca marca--pie" href="#inicio" aria-label="Armonic Maison, volver arriba">
+                <img src="assets/img/logo-blanco.png" alt="Armonic Maison" width="640" height="193">
+            </a>
+            <ul class="pie__enlaces">
+                <li><a id="waPie" href="#" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> +57 333 769 5189</a></li>
+                <li><a id="igPie" href="#" target="_blank" rel="noopener"><i class="fab fa-instagram" aria-hidden="true"></i> @armonic.maison</a></li>
+                <li class="pie__origen">Hecho en Colombia</li>
+            </ul>
+        </div>
+    </footer>
+
+    <!-- Botón flotante de WhatsApp -->
+    <a class="wa-flotante" id="waFlotante" href="#" target="_blank" rel="noopener" aria-label="Escribir a Armonic Maison por WhatsApp">
+        <i class="fab fa-whatsapp" aria-hidden="true"></i>
+    </a>
+
+    <!-- Ficha del producto -->
+    <div class="modal fade ficha" id="ficha" tabindex="-1" aria-labelledby="fichaNombre" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <button type="button" class="ficha__cerrar" data-bs-dismiss="modal" aria-label="Cerrar">
+                    <i class="fa fa-times" aria-hidden="true"></i>
+                </button>
+                <div class="modal-body">
+                    <div class="row g-0">
+                        <div class="col-md-6">
+                            <div class="ficha__imagen" id="fichaFoto"></div>
+                            <div class="ficha__minis" id="fichaMinis" hidden></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="ficha__datos">
+                                <h2 class="ficha__nombre" id="fichaNombre"></h2>
+                                <p class="ficha__nota" id="fichaNota"></p>
+                                <p class="ficha__precio" id="fichaPrecio"></p>
+                                <p class="ficha__entrega" id="fichaEntrega" hidden></p>
+
+                                <fieldset class="opciones" id="grupoColores" hidden>
+                                    <legend>Color</legend>
+                                    <div class="opciones__lista" id="fichaColores"></div>
+                                </fieldset>
+
+                                <fieldset class="opciones">
+                                    <legend>
+                                        Talla
+                                        <a href="#tallas" class="opciones__ayuda" id="irTallas">¿Cuál es mi talla?</a>
+                                    </legend>
+                                    <div class="opciones__lista" id="fichaTallas"></div>
+                                </fieldset>
+
+                                <a class="boton boton--whatsapp boton--ancho is-inactivo" id="fichaPedir" href="#" target="_blank" rel="noopener" aria-disabled="true">
+                                    <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                                    <span id="fichaPedirTexto">Elige tu talla</span>
+                                </a>
+                                <p class="ficha__ayuda">
+                                    Se abre WhatsApp con tu pedido escrito; aquí no pagas nada. Si tu talla no está para entrega inmediata, la pedimos por encargo: abonas el 50% y llega en 15 a 20 días hábiles.
+                                    <a href="#encargo" id="irEncargo">Ver cómo funciona</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Ventanas emergentes: se cierran y vuelves a tu pedido -->
+                <dialog class="popup" id="popupTallas" aria-labelledby="popupTallasTitulo">
+                    <div class="popup__caja">
+                        <button type="button" class="popup__cerrar" aria-label="Cerrar">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
+                        <h2 class="popup__titulo" id="popupTallasTitulo">Guía de tallas</h2>
+                        <p>Apoya el pie sobre una hoja, marca el talón y la punta del dedo más largo y mide la distancia en centímetros. Busca esa medida en la tabla.</p>
+                        <p>Si quedas entre dos tallas, elige la más grande.</p>
+                        <table class="tabla-tallas">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Talla</th>
+                                    <th scope="col">Largo del pie (cm)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaTallasPopup"></tbody>
+                        </table>
+                        <button type="button" class="boton boton--oliva popup__volver">Volver a mi pedido</button>
+                    </div>
+                </dialog>
+
+                <dialog class="popup popup--ancho" id="popupEncargo" aria-labelledby="popupEncargoTitulo">
+                    <div class="popup__caja">
+                        <button type="button" class="popup__cerrar" aria-label="Cerrar">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
+                        <h2 class="popup__titulo" id="popupEncargoTitulo">Compra por encargo</h2>
+                        <div class="plegable__cuerpo" id="popupEncargoCuerpo"></div>
+                        <button type="button" class="boton boton--oliva popup__volver">Volver a mi pedido</button>
+                    </div>
+                </dialog>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/productos.js"></script>
+    <script>
+      // Inventario en vivo: tallas de entrega inmediata desde el panel del bot.
+      // Si el panel no responde en 2,5 s, la página usa lo que dice productos.js.
+      (function () {
+        var listo = false;
+        function arrancar() {
+          if (listo) return;
+          listo = true;
+          var s = document.createElement("script");
+          s.src = "assets/js/custom.js";
+          document.body.appendChild(s);
+        }
+        fetch("https://agente-whatsapp.annamontenegrog.workers.dev/inventario", { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (inv) {
+            if (!inv || listo) return;
+            window.PRODUCTOS.forEach(function (p) {
+              if (!Object.prototype.hasOwnProperty.call(inv, p.nombre)) return;
+              var t = inv[p.nombre];
+              p.inmediata = t.length === 8 ? true : t.length ? t : false;
+            });
+          })
+          .catch(function () {})
+          .then(arrancar);
+        setTimeout(arrancar, 2500);
+      })();
+    </script>
+</body>
+
+</html>
