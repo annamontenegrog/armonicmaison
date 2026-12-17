@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Carnaval Drop | Armonic Maison</title>
-    <meta name="description" content="Carnaval Drop de Armonic Maison: camisetas edición Carnaval. Gira la camiseta, mira el detalle y pídela por WhatsApp.">
+    <meta name="description" content="Carnaval Drop de Armonic Maison: camisetas edición Carnaval. Gira el perchero, mira la camiseta de cerca y pídela por WhatsApp.">
     <!-- BORRADOR: quitar esta línea el día del lanzamiento para que Google indexe la página. -->
     <meta name="robots" content="noindex">
     <meta property="og:title" content="Carnaval Drop | Armonic Maison">
@@ -18,13 +18,17 @@
     <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/glacial-indifference-2">
     <link rel="preload" href="/assets/fonts/TAN-Garland.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="modulepreload" href="/carnaval/vendor/three.module.min.js">
     <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
     <link rel="stylesheet" href="/carnaval/carnaval.css">
+    <script type="importmap">
+        { "imports": { "three": "/carnaval/vendor/three.module.min.js" } }
+    </script>
 </head>
 <body>
     <header class="cab">
         <a class="cab__logo" href="/" aria-label="Armonic Maison, volver al catálogo">
-            <img src="/assets/img/logo-blanco.png" alt="Armonic Maison" height="34">
+            <img src="/assets/img/logo.png" alt="Armonic Maison" height="34">
         </a>
         <span class="cab__sello">carnaval <em>edition</em></span>
     </header>
@@ -36,17 +40,18 @@
                 <span class="c-rojo">Car</span><span class="c-amarillo">na</span><span class="c-verde">val</span>
                 <span class="portada__drop">Drop</span>
             </h1>
-            <p class="portada__texto">El propio parche. Gira el perchero y toca una camiseta para verla de cerca.</p>
         </section>
 
-        <!-- Perchero giratorio -->
-        <section class="perchero" aria-label="Camisetas del drop">
-            <div class="perchero__foco" aria-hidden="true"></div>
-            <div class="perchero__piso" aria-hidden="true"></div>
-            <div class="perchero__escena" id="escena">
-                <div class="perchero__aro" id="aro"></div>
+        <!-- Perchero 3D (WebGL) -->
+        <section class="perchero" aria-label="Perchero con las camisetas del drop">
+            <div class="perchero__lienzo" id="perchero" tabindex="0" aria-describedby="percheroAyuda">
+                <div class="perchero__cargando" id="cargando"><span></span>Cargando el perchero…</div>
             </div>
-            <p class="perchero__ayuda"><i class="fas fa-hand-pointer" aria-hidden="true"></i> Arrastra para girar · Toca una camiseta</p>
+            <div class="perchero__pie">
+                <p class="perchero__rotulo" id="rotulo" aria-live="polite"></p>
+                <p class="perchero__ayuda" id="percheroAyuda">Arrastra para girar · Toca una camiseta para verla</p>
+                <ul class="perchero__lista" id="lista" aria-label="Diseños disponibles"></ul>
+            </div>
         </section>
 
         <section class="info">
@@ -67,22 +72,14 @@
         <div class="vista__caja">
             <button class="vista__cerrar" type="button" data-cerrar aria-label="Cerrar"><i class="fas fa-times" aria-hidden="true"></i></button>
 
-            <div class="visor" id="visor">
-                <div class="visor__marco" id="visorMarco">
-                    <div class="visor__zoom" id="visorZoom">
-                        <div class="visor__giro" id="visorGiro">
-                            <img class="visor__cara visor__cara--frente" id="visorFrente" alt="" draggable="false">
-                            <img class="visor__cara visor__cara--espalda" id="visorEspalda" alt="" draggable="false">
-                        </div>
-                    </div>
-                </div>
-                <div class="visor__sombra" aria-hidden="true"></div>
+            <div class="visor">
+                <div class="visor__marco" id="visorMarco" aria-label="Camiseta en 3D. Arrastra para girar, doble clic para acercar."></div>
                 <div class="visor__controles">
                     <button type="button" class="chip is-activo" data-lado="frente">Frente</button>
                     <button type="button" class="chip" data-lado="espalda">Espalda</button>
                     <button type="button" class="chip chip--icono" id="btnZoom" aria-label="Acercar"><i class="fas fa-search-plus" aria-hidden="true"></i></button>
                 </div>
-                <p class="visor__ayuda" id="visorAyuda">Arrastra para girar · Doble clic para hacer zoom</p>
+                <p class="visor__ayuda" id="visorAyuda"></p>
             </div>
 
             <div class="detalle">
@@ -91,7 +88,7 @@
                 <p class="detalle__frase" id="vistaFrase"></p>
                 <p class="detalle__precio" id="vistaPrecio"></p>
 
-                <figure class="modelo" id="modelo">
+                <figure class="modelo">
                     <div class="modelo__medio" id="modeloMedio"></div>
                     <figcaption>En el modelo</figcaption>
                 </figure>
@@ -110,6 +107,6 @@
     <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
     <script src="/carnaval/camisetas.js"></script>
-    <script src="/carnaval/carnaval.js"></script>
+    <script type="module" src="/carnaval/carnaval.js"></script>
 </body>
 </html>
