@@ -41,7 +41,7 @@ a { color: inherit; }
 
 /* Perchero 3D */
 .perchero { position: relative; margin-top: 8px; }
-.perchero__lienzo { position: relative; height: clamp(440px, 68vh, 720px); cursor: grab; touch-action: pan-y; outline: none; }
+.perchero__lienzo { position: relative; height: clamp(460px, 68vh, 720px); cursor: grab; touch-action: pan-y; outline: none; }
 .perchero__lienzo.arrastrando { cursor: grabbing; }
 .perchero__lienzo.sobre-camiseta { cursor: pointer; }
 .perchero__lienzo canvas { display: block; width: 100%; height: 100%; }
@@ -49,7 +49,7 @@ a { color: inherit; }
 .perchero__cargando { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--suave); font-size: 14px; }
 .perchero__cargando span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linea); border-top-color: var(--tinta); animation: girar 0.8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
-.perchero__pie { text-align: center; padding: 0 16px; margin-top: -8px; }
+.perchero__pie { text-align: center; padding: 0 16px; margin-top: 24px; }
 .perchero__rotulo { margin: 0; min-height: 1.4em; font-size: 18px; transition: opacity .25s; }
 .perchero__rotulo strong { font-weight: 700; }
 .perchero__rotulo span { color: var(--suave); text-transform: uppercase; letter-spacing: .16em; font-size: 12px; margin-left: 8px; }
@@ -88,10 +88,17 @@ a { color: inherit; }
 .vista__cerrar:hover { background: #fff; }
 
 .visor { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 24px 20px; background: linear-gradient(180deg, #EFEAE2 0%, #E7E1D7 100%); }
-.visor__marco { width: 100%; aspect-ratio: 1 / 1; max-width: 560px; touch-action: none; cursor: grab; position: relative; }
+.visor__marco { width: 100%; aspect-ratio: 1 / 1; max-width: 560px; touch-action: none; cursor: grab; position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .visor__marco.arrastrando { cursor: grabbing; }
 .visor__marco.con-zoom { cursor: move; }
-.visor__marco canvas { display: block; width: 100%; height: 100%; }
+.visor__zoom { width: 100%; height: 100%; transform-origin: 0 0; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.visor__zoom.sin-transicion { transition: none; }
+.visor__fotos { position: relative; width: 100%; height: 100%; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.visor__marco.arrastrando .visor__fotos { transition: none; }
+.visor__fotos img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.visor__fotos img.is-activa { opacity: 1; }
+.visor__fotos.sin-fundido img { transition: none; }
+.visor__sombra { width: 46%; height: 26px; margin-top: -30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(60,46,28,.28), rgba(60,46,28,.08) 60%, transparent); pointer-events: none; }
 .visor__controles { display: flex; gap: 8px; margin-top: 8px; }
 .visor__ayuda { margin: 10px 0 0; color: var(--suave); font-size: 13px; text-align: center; }
 
@@ -134,7 +141,7 @@ a { color: inherit; }
 .aviso.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 820px) {
-  .perchero__lienzo { height: clamp(400px, 56vh, 520px); }
+  .perchero__lienzo { height: clamp(380px, 50vh, 460px); }
   .vista { padding: 0; place-items: stretch; }
   .vista__caja { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; max-height: 100vh; height: 100%; border-radius: 0; border: 0; }
   .visor { padding: 12px 12px 16px; }

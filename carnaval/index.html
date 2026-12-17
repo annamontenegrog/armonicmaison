@@ -20,7 +20,7 @@
     <link rel="preload" href="/assets/fonts/TAN-Garland.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="modulepreload" href="/carnaval/vendor/three.module.min.js">
     <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
-    <link rel="stylesheet" href="/carnaval/carnaval.css">
+    <link rel="stylesheet" href="/carnaval/carnaval.css?v=4">
     <script type="importmap">
         { "imports": { "three": "/carnaval/vendor/three.module.min.js" } }
     </script>
@@ -73,7 +73,10 @@
             <button class="vista__cerrar" type="button" data-cerrar aria-label="Cerrar"><i class="fas fa-times" aria-hidden="true"></i></button>
 
             <div class="visor">
-                <div class="visor__marco" id="visorMarco" aria-label="Camiseta en 3D. Arrastra para girar, doble clic para acercar."></div>
+                <div class="visor__marco" id="visorMarco" aria-label="Fotos de la camiseta. Arrastra para girar, doble clic para acercar.">
+                    <div class="visor__zoom" id="visorZoom"><div class="visor__fotos" id="visorFotos"></div></div>
+                </div>
+                <div class="visor__sombra" aria-hidden="true"></div>
                 <div class="visor__controles">
                     <button type="button" class="chip is-activo" data-lado="frente">Frente</button>
                     <button type="button" class="chip" data-lado="espalda">Espalda</button>
@@ -106,7 +109,7 @@
 
     <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-    <script src="/carnaval/camisetas.js"></script>
-    <script type="module" src="/carnaval/carnaval.js"></script>
+    <script src="/carnaval/camisetas.js?v=4"></script>
+    <script type="module" src="/carnaval/carnaval.js?v=4"></script>
 </body>
 </html>
