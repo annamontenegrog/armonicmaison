@@ -1,20 +1,23 @@
 /*
  * Carnaval Drop
- *  - Perchero: escena 3D (Three.js) solo para el riel, los ganchos, el giro y las sombras.
- *    Las camisetas son las FOTOS tal cual, sin luces ni efectos que cambien sus colores.
+ *  - Tendedero: una cuerda curva con las camisetas colgadas con pinzas. Se arrastra
+ *    de lado con inercia, las camisetas se mecen y al tocar una sale volando a su vista.
  *  - Vista de la camiseta: fotos reales (frente/espalda o giro de 360°) con zoom.
  * Los diseños se editan en camisetas.js.
  */
-import * as THREE from "three";
-import { RoomEnvironment } from "/carnaval/vendor/RoomEnvironment.js";
+(function () {
+"use strict";
 
 const CAMISETAS = window.CAMISETAS || [];
 const WHATSAPP = window.WHATSAPP || "";
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tactil = matchMedia("(pointer: coarse)").matches;
 const DOBLE = tactil ? "Doble toque" : "Doble clic";
-const FONDO = new THREE.Color("#F3EFE9");
 const $ = (id) => document.getElementById(id);
+const COLORES = ["#E4032E", "#FFD100", "#00A651", "#0096D6", "#E5007E", "#FF7A00", "#00C2B8"];
+const COLOR_DE = { azul: "#0096D6", verde: "#00A651", amarillo: "#FFD100", rojo: "#E4032E", naranja: "#FF7A00" };
+const colorDe = (c, i) => c.color || COLOR_DE[(c.id || "").split("-").pop()] || COLORES[i % COLORES.length];
+const estado = { vistaAbierta: false };
 
 function aviso(texto) {
     const el = $("aviso");
@@ -24,408 +27,356 @@ function aviso(texto) {
     aviso.t = setTimeout(() => el.classList.remove("is-visible"), 2200);
 }
 
-function cargarImagen(src) {
-    return new Promise((ok, mal) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => ok(img);
-        img.onerror = () => mal(new Error("No se pudo cargar " + src));
-        img.src = src;
-    });
-}
-
 const fotosDe = (c) => (c.giro && c.giro.length > 2 ? c.giro : [c.frente, c.espalda]);
 
 /* =====================================================================
- * Medidas de la foto: dónde está el cuello (para colgar el gancho)
+ * Decoración: banderines y confeti
  * ===================================================================== */
-function medirFoto(img) {
-    const M = 240;
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = M;
-    const g = cv.getContext("2d", { willReadFrequently: true });
-    g.drawImage(img, 0, 0, M, M);
-    const a = g.getImageData(0, 0, M, M).data;
-    const op = (x, y) => a[(y * M + x) * 4 + 3] > 128;
-    let x0 = M, x1 = 0, y0 = M, y1 = 0;
-    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (op(x, y)) {
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+function pintarBanderines() {
+    const svg = $("banderines");
+    const W = innerWidth, H = 120;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let html = "";
+    const cuerdas = [{ y0: 6, caida: 34, paso: 46, tam: 30 }, { y0: -6, caida: 60, paso: 58, tam: 36 }];
+    cuerdas.forEach((k, ci) => {
+        const y = (x) => k.y0 + k.caida * Math.sin(Math.PI * x / W);
+        let d = "M0 " + y(0);
+        for (let x = 10; x <= W; x += 10) d += " L" + x + " " + y(x).toFixed(1);
+        html += `<path d="${d}" fill="none" stroke="rgba(255,246,224,.55)" stroke-width="1.5"/>`;
+        let j = ci * 3;
+        for (let x = k.paso / 2 + ci * 20; x < W; x += k.paso, j++) {
+            const yy = y(x), s = k.tam, col = COLORES[j % COLORES.length];
+            html += `<path class="bandera" style="animation-delay:${(-(x % 7) / 2).toFixed(2)}s" d="M${x - s / 2} ${yy} L${x + s / 2} ${yy} L${x} ${yy + s * 1.15} Z" fill="${col}" stroke="#170735" stroke-width="2" stroke-linejoin="round"/>`;
+        }
+    });
+    svg.innerHTML = html;
+}
+
+function lanzarConfeti() {
+    if (reducido) return;
+    const cont = $("confeti");
+    const n = innerWidth < 700 ? 22 : 40;
+    let html = "";
+    for (let i = 0; i < n; i++) {
+        const redondo = Math.random() < 0.35;
+        html += `<i class="${redondo ? "redondo" : ""}" style="left:${(Math.random() * 100).toFixed(1)}%;background:${COLORES[i % COLORES.length]};` +
+            `animation-duration:${(9 + Math.random() * 10).toFixed(1)}s;animation-delay:${(-Math.random() * 18).toFixed(1)}s;` +
+            `--deriva:${Math.round(Math.random() * 160 - 80)}px"></i>`;
     }
-    const cx = Math.round((x0 + x1) / 2);
-    let cuello = y0;
-    for (let y = 0; y < M; y++) if (op(cx, y)) { cuello = y; break; }
-    return { cx: cx / M, cuello: cuello / M, abajo: y1 / M, arriba: y0 / M };
-}
-
-function texturaDe(img, renderer) {
-    const t = new THREE.Texture(img);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    t.needsUpdate = true;
-    return t;
-}
-
-async function prepararRecursos(renderer) {
-    return Promise.all(CAMISETAS.map(async (c, i) => {
-        const urls = fotosDe(c);
-        const imgs = await Promise.all(urls.map(cargarImagen));
-        return {
-            datos: c, indice: i,
-            imgs, texs: imgs.map((im) => texturaDe(im, renderer)),
-            aspecto: imgs[0].height / imgs[0].width,
-            medida: medirFoto(imgs[0]),
-            giro360: urls.length > 2
-        };
-    }));
-}
-
-/* La foto sobre una superficie con una caída muy leve (no se ve como lámina rígida) */
-function geometriaFoto(ancho, alto, signo) {
-    const geo = new THREE.PlaneGeometry(ancho, alto, 24, 24);
-    const p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i) / (ancho / 2), y = p.getY(i) / (alto / 2);
-        p.setZ(i, 0.004 - signo * (0.03 * ancho * x * x + 0.008 * ancho * (1 - y) * x * x));
-    }
-    geo.computeVertexNormals();
-    return geo;
-}
-
-const materialFoto = (mapa) => new THREE.MeshBasicMaterial({
-    map: mapa, alphaTest: 0.5, alphaToCoverage: true, side: THREE.FrontSide, toneMapped: false
-});
-
-/* --- metal --- */
-const cromo = new THREE.MeshStandardMaterial({ color: 0xE6E8EB, metalness: 1, roughness: 0.2 });
-const alambre = new THREE.MeshStandardMaterial({ color: 0xCFD3D8, metalness: 1, roughness: 0.25 });
-const rielOscuro = new THREE.MeshStandardMaterial({ color: 0x1F2124, metalness: 0.6, roughness: 0.4 });
-
-// Gancho: solo la parte que sale del cuello y la curva que abraza el riel (0, 0)
-function crearGancho(largo) {
-    const r = 0.0075;
-    const g = new THREE.Group();
-    const curva = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, -largo, 0),
-        new THREE.Vector3(0, -largo + 0.05, 0),
-        new THREE.Vector3(0.006, -0.09, 0),
-        new THREE.Vector3(0.035, -0.045, 0),
-        new THREE.Vector3(0.042, 0.0, 0),
-        new THREE.Vector3(0.026, 0.035, 0),
-        new THREE.Vector3(-0.006, 0.045, 0),
-        new THREE.Vector3(-0.034, 0.024, 0),
-        new THREE.Vector3(-0.04, -0.008, 0),
-        new THREE.Vector3(-0.03, -0.03, 0)
-    ], false, "centripetal");
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 64, r, 8), alambre));
-    const nudo = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.7, r * 1.7, 0.03, 10), alambre);
-    nudo.position.y = -largo + 0.012;
-    g.add(nudo);
-    return g;
-}
-
-function texturaSombra(centro = 0.32) {
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = 256;
-    const g = cv.getContext("2d");
-    const gr = g.createRadialGradient(128, 128, 4, 128, 128, 128);
-    gr.addColorStop(0, `rgba(60,46,28,${centro})`);
-    gr.addColorStop(0.45, `rgba(60,46,28,${centro * 0.35})`);
-    gr.addColorStop(1, "rgba(60,46,28,0)");
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    return new THREE.CanvasTexture(cv);
+    cont.innerHTML = html;
 }
 
 /* =====================================================================
- * Perchero
+ * Tendedero
  * ===================================================================== */
-const estado = { vistaAbierta: false };
+const tend = {
+    items: [], off: 0, vel: 0, objetivo: null, ancho: 260, paso: 280, total: 0,
+    W: 0, H: 0, arrastre: null, encima: false, arrastrado: false, ultimoT: 0, centro: -1
+};
 
-function iniciarPerchero(recursos, renderer) {
-    const cont = $("perchero");
-    const escena = new THREE.Scene();
-    escena.background = FONDO;
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    escena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    escena.fog = new THREE.Fog(FONDO, 8, 17);
-    escena.add(new THREE.HemisphereLight(0xffffff, 0xd9cfbf, 0.7));
-    const sol = new THREE.DirectionalLight(0xffffff, 1.6);
-    sol.position.set(2, 6, 4);
-    escena.add(sol);
+// Forma de la cuerda: cae en el centro y sube hacia los lados (como un tendedero real),
+// y se curva hacia el frente: lo del centro se ve más cerca (más grande) que los lados.
+const caida = () => Math.min(tend.H * 0.17, tend.W * 0.085);
+function cuerdaY(x) {
+    const u = (x - tend.W / 2) / (tend.W / 2);
+    return tend.H * 0.12 + caida() * (1 - u * u);
+}
+function cuerdaPend(x) {
+    const u = (x - tend.W / 2) / (tend.W / 2);
+    return (-2 * u * caida()) / (tend.W / 2);
+}
 
-    const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-    const mirar = new THREE.Vector3(0, -0.7, 0);
+function pintarCuerda() {
+    const svg = $("cuerda");
+    const { W, H } = tend;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let d = "M-40 " + cuerdaY(-40).toFixed(1);
+    for (let x = -20; x <= W + 40; x += 16) d += " L" + x + " " + cuerdaY(x).toFixed(1);
+    svg.innerHTML =
+        `<path d="${d}" fill="none" stroke="rgba(8,0,25,.45)" stroke-width="7" transform="translate(2 5)" stroke-linecap="round"/>` +
+        `<path d="${d}" fill="none" stroke="#170735" stroke-width="7" stroke-linecap="round"/>` +
+        `<path d="${d}" fill="none" stroke="#FFD100" stroke-width="4.5" stroke-linecap="round"/>` +
+        `<path d="${d}" fill="none" stroke="#E4032E" stroke-width="4.5" stroke-dasharray="5 10"/>` +
+        `<path d="${d}" fill="none" stroke="#00A651" stroke-width="4.5" stroke-dasharray="5 10" stroke-dashoffset="-5"/>`;
+}
 
-    const n = recursos.length;
-    const R = Math.max(1.45, (n * 1.55) / (2 * Math.PI));
-    const PISO = -1.42;
-
-    // estructura fija
-    const est = new THREE.Group();
-    const anillo = new THREE.Mesh(new THREE.TorusGeometry(R, 0.034, 20, 240), cromo);
-    anillo.rotation.x = Math.PI / 2; anillo.position.y = 0.2;
-    const riel = new THREE.Mesh(new THREE.TorusGeometry(R, 0.013, 12, 240), rielOscuro);
-    riel.rotation.x = Math.PI / 2;
-    est.add(anillo, riel);
-    for (let k = 0; k < 8; k++) {
-        const a = ((k + 0.5) / 8) * Math.PI * 2;
-        const s = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.03), rielOscuro);
-        s.position.set(Math.sin(a) * R, 0.1, Math.cos(a) * R); s.rotation.y = a;
-        est.add(s);
-    }
-    for (const a of [Math.PI * 0.64, Math.PI, Math.PI * 1.36]) {
-        const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 9, 16), cromo);
-        poste.position.set(Math.sin(a) * R, 4.7, Math.cos(a) * R);
-        const pieza = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.07), rielOscuro);
-        pieza.position.set(Math.sin(a) * R, 0.24, Math.cos(a) * R); pieza.rotation.y = a;
-        est.add(poste, pieza);
-    }
-    const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 9, 16), cromo);
-    eje.position.y = 4.9;
-    est.add(eje);
-    escena.add(est);
-
-    // sombra general muy suave
-    const sombraGeneral = new THREE.Mesh(new THREE.PlaneGeometry(R * 3.4, R * 2.6),
-        new THREE.MeshBasicMaterial({ map: texturaSombra(0.05), transparent: true, depthWrite: false }));
-    sombraGeneral.rotation.x = -Math.PI / 2; sombraGeneral.position.y = PISO - 0.01;
-    const texSombra = texturaSombra(0.24);
-
-    const carrusel = new THREE.Group();
-    escena.add(carrusel);
-    const ANCHO = 1;
-    const items = recursos.map((rec, i) => {
-        const a = (i / n) * Math.PI * 2;
-        const base = new THREE.Group();
-        base.position.set(Math.sin(a) * R, 0, Math.cos(a) * R);
-        base.rotation.y = a;
-        const carro = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.04), rielOscuro);
-        carro.position.y = 0.03;
-        base.add(carro);
-
-        const pendulo = new THREE.Group(); base.add(pendulo);
-        const giro = new THREE.Group(); pendulo.add(giro);
-
-        const alto = ANCHO * rec.aspecto;
-        const m = rec.medida;
-        // y del cuello dentro de la foto (centro de la foto = 0)
-        const yCuello = alto / 2 - m.cuello * alto;
-        const xCuello = (m.cx - 0.5) * ANCHO;
-        const LARGO = 0.2; // del riel al cuello
-        const foto = new THREE.Group();
-        foto.position.set(-xCuello, -LARGO - yCuello + 0.015, 0);
-        giro.add(foto);
-        giro.add(crearGancho(LARGO));
-
-        const caras = [];
-        if (rec.giro360) {
-            const mesh = new THREE.Mesh(geometriaFoto(ANCHO, alto, 1), materialFoto(rec.texs[0]));
-            mesh.material.side = THREE.DoubleSide;
-            mesh.userData = { rec, lado: "frente" };
-            foto.add(mesh); caras.push(mesh);
-        } else {
-            const fr = new THREE.Mesh(geometriaFoto(ANCHO, alto, 1), materialFoto(rec.texs[0]));
-            const es = new THREE.Mesh(geometriaFoto(ANCHO, alto, -1), materialFoto(rec.texs[1]));
-            es.rotation.y = Math.PI;
-            fr.userData = { rec, lado: "frente" }; es.userData = { rec, lado: "espalda" };
-            foto.add(fr, es); caras.push(fr, es);
-        }
-
-        // sombra propia en el piso (se mueve con la camiseta)
-        const sombra = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO * 0.95, ANCHO * 0.3),
-            new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false }));
-        sombra.rotation.x = -Math.PI / 2;
-        sombra.position.y = PISO;
-        base.add(sombra);
-
-        carrusel.add(base);
-        return { rec, a, base, pendulo, giro, foto, caras, sombra, alto,
-            ax: 0, vx: 0, az: 0, vz: 0, ay: 0, vy: 0, fase: Math.random() * 10, hover: 0, cuadro: 0 };
+function crearPrenda(c, i, copia) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "prenda" + (c.pronto ? " prenda--pronto" : "");
+    const col = colorDe(c, i);
+    b.style.setProperty("--color", col);
+    const nombre = c.pronto ? "Próximamente" : c.nombre;
+    b.setAttribute("aria-label", c.pronto ? "Diseño próximamente" : "Ver camiseta " + c.nombre);
+    if (copia) { b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
+    const pinzaI = COLORES[(i * 2 + 1) % COLORES.length], pinzaD = COLORES[(i * 2 + 4) % COLORES.length];
+    b.innerHTML =
+        `<span class="prenda__cuerpo">` +
+        `<img class="prenda__foto" src="${c.frente}" alt="" draggable="false" decoding="async">` +
+        `<span class="pinza pinza--i" style="--color:${pinzaI}"></span><span class="pinza pinza--d" style="--color:${pinzaD}"></span>` +
+        `<span class="prenda__tag">${nombre}</span>` +
+        `</span>`;
+    const item = { el: b, cuerpo: b.firstChild, foto: b.querySelector("img"), datos: c, indice: i, ang: 0, vang: 0, sobre: 0, quieto: true };
+    b.addEventListener("click", (e) => {
+        if (tend.arrastrado) { e.preventDefault(); return; }
+        tocarPrenda(item);
     });
-    const todasCaras = items.flatMap((it) => it.caras);
+    b.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "mouse") return;
+        item.hover = true; item.vang += (Math.random() < 0.5 ? -1 : 1) * 1.6;
+    });
+    b.addEventListener("pointerleave", () => { item.hover = false; });
+    b.addEventListener("focus", () => { if (!copia) centrarEn(item); });
+    return item;
+}
 
-    function ajustar() {
-        const w = cont.clientWidth, h = cont.clientHeight;
-        renderer.setSize(w, h, false);
-        camara.aspect = w / h;
-        const estrecho = w / h < 1.25;
-        camara.fov = estrecho ? 40 : 28;
-        mirar.y = estrecho ? -0.5 : -0.7;
-        const dist = estrecho ? R * 3.35 + 1.1 : R * 2.75 + 1.6;
-        camara.position.set(0, estrecho ? 0.6 : 0.55, dist);
-        camara.lookAt(mirar);
-        camara.updateProjectionMatrix();
+function tocarPrenda(item) {
+    if (item.datos.pronto) {
+        item.vang += 5;
+        aviso("¡Este diseño sale muy pronto!");
+        return;
     }
-    ajustar();
-    new ResizeObserver(ajustar).observe(cont);
+    abrirVista(item.datos, "frente", item);
+}
 
-    let angulo = 0, omega = 0, omegaPrev = 0;
-    const OMEGA_AUTO = reducido ? 0 : -0.2;
-    let ultimoToque = -1e9, encima = false, hoverItem = null;
-    const arr = { activo: false };
-    const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
-    function tocar(ev) {
-        const r = cont.getBoundingClientRect();
-        ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-        rc.setFromCamera(ndc, camara);
-        return rc.intersectObjects(todasCaras, false)[0] || null;
+function armarTendedero() {
+    const escena = $("tendedero"), pista = $("pista");
+    tend.W = escena.clientWidth; tend.H = escena.clientHeight;
+    tend.ancho = Math.round(Math.max(170, Math.min(310, tend.W < 700 ? tend.W * 0.6 : tend.W * 0.2)));
+    tend.paso = Math.round(tend.ancho * (tend.W < 700 ? 1.02 : 1.06));
+    pista.style.setProperty("--w", tend.ancho + "px");
+    pintarCuerda();
+
+    // repetimos la colección las veces necesarias para que la cuerda nunca se quede vacía
+    const n = CAMISETAS.length;
+    if (!n) return;
+    let copias = 1;
+    while (n * copias * tend.paso < tend.W + tend.paso * 2.5) copias++;
+    if (tend.items.length !== n * copias) {
+        pista.innerHTML = "";
+        tend.items = [];
+        for (let k = 0; k < copias; k++) CAMISETAS.forEach((c, i) => {
+            const it = crearPrenda(c, i, k > 0);
+            it.base = (k * n + i) * tend.paso;
+            tend.items.push(it);
+            pista.appendChild(it.el);
+        });
+    } else tend.items.forEach((it, j) => { it.base = j * tend.paso; });
+    tend.total = tend.items.length * tend.paso;
+    $("contadorTotal").textContent = String(n).padStart(2, "0");
+    pintarTendedero(0);
+}
+
+function posicionX(it) {
+    const T = tend.total;
+    // centro de la primera camiseta en el centro de la pantalla cuando off = 0
+    let x = ((it.base + tend.off + tend.W / 2 + T / 2) % T + T) % T - T / 2;
+    return x;
+}
+
+function centrarEn(item) {
+    // mueve la cuerda por el camino más corto hasta dejar esta camiseta en el centro
+    const x = posicionX(item);
+    tend.objetivo = tend.off + (tend.W / 2 - x);
+    tend.vel = 0;
+}
+
+function pintarTendedero(dt) {
+    const { W } = tend;
+    const acel = tend.acel || 0;
+    let mejor = null, mejorD = Infinity;
+    for (const it of tend.items) {
+        const x = posicionX(it);
+        const u = (x - W / 2) / (W / 2);
+        const fuera = Math.abs(u) > 1.35;
+        if (fuera) { if (!it.oculta) { it.el.style.visibility = "hidden"; it.oculta = true; } continue; }
+        if (it.oculta) { it.el.style.visibility = ""; it.oculta = false; }
+
+        // vaivén: péndulo amortiguado empujado por la aceleración de la cuerda y una brisa suave
+        if (dt > 0) {
+            const brisa = reducido ? 0 : Math.sin(performance.now() / 1300 + it.indice * 1.7) * 0.35;
+            const fuerza = -28 * it.ang - 3.2 * it.vang - acel * 0.0035 + brisa;
+            it.vang += fuerza * dt;
+            it.ang += it.vang * dt;
+            it.ang = Math.max(-0.5, Math.min(0.5, it.ang));
+        }
+        it.sobre += ((it.hover ? 1 : 0) - it.sobre) * Math.min(1, dt * 10);
+
+        const y = cuerdaY(x);
+        const incl = Math.atan(cuerdaPend(x));
+        const cerca = 1 - Math.min(1, u * u);
+        const escala = (0.74 + 0.26 * cerca) * (1 + 0.06 * it.sobre);
+        const giroY = u * -26 * (1 - it.sobre);
+        it.el.style.transform =
+            `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) perspective(900px) rotateZ(${incl.toFixed(4)}rad) rotateY(${giroY.toFixed(2)}deg) scale(${escala.toFixed(4)})`;
+        it.el.style.zIndex = String(Math.round(cerca * 100) + (it.sobre > 0.5 ? 200 : 0));
+        it.cuerpo.style.transform = `rotate(${it.ang.toFixed(4)}rad)`;
+
+        const d = Math.abs(x - W / 2);
+        if (d < mejorD) { mejorD = d; mejor = it; }
     }
+    if (mejor && mejor !== tend.centroItem) {
+        if (tend.centroItem) tend.centroItem.el.classList.remove("is-centro");
+        mejor.el.classList.add("is-centro");
+        tend.centroItem = mejor;
+        $("contadorActual").textContent = String(mejor.indice + 1).padStart(2, "0");
+    }
+}
 
-    cont.addEventListener("pointerdown", (e) => {
+function animarTendedero() {
+    const escena = $("tendedero");
+    const DERIVA = reducido ? 0 : -18; // px/s cuando nadie la toca
+    let antes = performance.now();
+    let velPrev = 0;
+
+    const cuadro = (ahora) => {
+        const dt = Math.min(0.05, (ahora - antes) / 1000);
+        antes = ahora;
+        if (!estado.vistaAbierta && !document.hidden) {
+            if (tend.arrastre) {
+                // la velocidad la marca el dedo
+            } else if (tend.objetivo !== null) {
+                const falta = tend.objetivo - tend.off;
+                tend.vel = falta * 7;
+                if (Math.abs(falta) < 0.5) { tend.off = tend.objetivo; tend.objetivo = null; tend.vel = 0; }
+            } else {
+                // inercia que se apaga hasta la deriva suave
+                const meta = tend.encima ? 0 : DERIVA;
+                tend.vel += (meta - tend.vel) * Math.min(1, dt * 1.6);
+            }
+            if (!tend.arrastre) tend.off += tend.vel * dt;
+            tend.acel = dt > 0 ? (tend.vel - velPrev) / dt : 0;
+            tend.acel = Math.max(-6000, Math.min(6000, tend.acel));
+            velPrev = tend.vel;
+            pintarTendedero(dt);
+        }
+        requestAnimationFrame(cuadro);
+    };
+    requestAnimationFrame(cuadro);
+
+    // arrastre con ratón o dedo
+    escena.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
-        Object.assign(arr, { activo: true, x: e.clientX, ix: e.clientX, movido: false, t: performance.now(), id: e.pointerId });
-        ultimoToque = performance.now();
+        tend.arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, ix: e.clientX, t: performance.now(), movido: false, vertical: false };
+        tend.objetivo = null;
+        tend.arrastrado = false;
     });
-    window.addEventListener("pointermove", (e) => {
-        if (arr.activo && e.pointerId === arr.id) {
-            const dx = e.clientX - arr.x;
-            if (!arr.movido && Math.abs(e.clientX - arr.ix) > 6) {
-                arr.movido = true;
-                cont.classList.add("arrastrando");
-                try { cont.setPointerCapture(e.pointerId); } catch (_) {}
-            }
-            if (arr.movido) {
-                const ahora = performance.now();
-                const dt = Math.max(8, ahora - arr.t) / 1000;
-                const da = dx * 0.006;
-                angulo += da;
-                omega = THREE.MathUtils.lerp(omega, da / dt, 0.5);
-                arr.t = ahora;
-            }
-            arr.x = e.clientX;
-            ultimoToque = performance.now();
-            return;
+    addEventListener("pointermove", (e) => {
+        const a = tend.arrastre; if (!a || a.id !== e.pointerId) return;
+        const dx = e.clientX - a.x;
+        if (!a.movido) {
+            if (Math.abs(e.clientX - a.ix) > 6) {
+                a.movido = true;
+                escena.classList.add("arrastrando");
+            } else if (Math.abs(e.clientY - a.y) > 10 && e.pointerType !== "mouse") { tend.arrastre = null; return; }
+            else return;
         }
-        if (e.pointerType === "mouse" && e.target === renderer.domElement && !estado.vistaAbierta) {
-            const hit = tocar(e);
-            hoverItem = hit ? items.find((it) => it.rec === hit.object.userData.rec) : null;
-            cont.classList.toggle("sobre-camiseta", !!hoverItem);
-        }
+        const ahora = performance.now();
+        const dtt = Math.max(1, ahora - a.t) / 1000;
+        tend.off += dx;
+        tend.vel = tend.vel * 0.6 + (dx / dtt) * 0.4;
+        a.x = e.clientX; a.t = ahora;
     });
-    function soltar(e) {
-        if (!arr.activo || e.pointerId !== arr.id) return;
-        arr.activo = false;
-        cont.classList.remove("arrastrando");
-        if (performance.now() - arr.t > 90) omega *= 0.2;
-        if (!arr.movido) {
-            const hit = tocar(e);
-            if (hit) {
-                const rec = hit.object.userData.rec;
-                if (rec.datos.pronto) aviso("Este diseño se revela muy pronto 👀");
-                else abrirVista(rec.datos, hit.object.userData.lado);
-            }
+    const soltar = (e) => {
+        const a = tend.arrastre; if (!a || a.id !== e.pointerId) return;
+        tend.arrastre = null;
+        escena.classList.remove("arrastrando");
+        if (a.movido) {
+            tend.arrastrado = true;
+            setTimeout(() => { tend.arrastrado = false; }, 60);
+            if (performance.now() - a.t > 90) tend.vel = 0; // si se detuvo antes de soltar, no hay impulso
+            tend.vel = Math.max(-4000, Math.min(4000, tend.vel));
         }
-        ultimoToque = performance.now();
-    }
-    window.addEventListener("pointerup", soltar);
-    window.addEventListener("pointercancel", soltar);
-    cont.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") encima = true; });
-    cont.addEventListener("pointerleave", (e) => {
-        if (e.pointerType === "mouse") { encima = false; hoverItem = null; cont.classList.remove("sobre-camiseta"); }
-    });
-    cont.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowLeft") { omega = 1.6; ultimoToque = performance.now(); }
-        if (e.key === "ArrowRight") { omega = -1.6; ultimoToque = performance.now(); }
-        if (e.key === "Enter" || e.key === " ") {
+    };
+    addEventListener("pointerup", soltar);
+    addEventListener("pointercancel", soltar);
+    escena.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") tend.encima = true; });
+    escena.addEventListener("pointerleave", () => { tend.encima = false; });
+
+    // rueda / trackpad horizontal (o Shift + rueda)
+    escena.addEventListener("wheel", (e) => {
+        const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+        if (!dx) return;
+        e.preventDefault();
+        tend.objetivo = null;
+        tend.off -= dx;
+        tend.vel = -dx * 20;
+    }, { passive: false });
+
+    // teclado
+    escena.addEventListener("keydown", (e) => {
+        if (e.target !== escena) return;
+        const c = tend.centroItem;
+        if (!c) return;
+        const j = tend.items.indexOf(c);
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             e.preventDefault();
-            const it = alFrente();
-            if (it && !it.rec.datos.pronto) abrirVista(it.rec.datos, "frente");
+            const sig = tend.items[(j + (e.key === "ArrowRight" ? 1 : -1) + tend.items.length) % tend.items.length];
+            centrarEn(sig);
+        } else if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            tocarPrenda(c);
         }
     });
+}
 
-    const v = new THREE.Vector3();
-    function alFrente() {
-        let mejor = null, z = -1e9;
-        for (const it of items) { it.base.getWorldPosition(v); if (v.z > z) { z = v.z; mejor = it; } }
-        return mejor;
-    }
-
-    const lista = $("lista");
-    for (const c of CAMISETAS) {
-        if (c.pronto) continue;
+function pintarLista() {
+    const ul = $("lista");
+    ul.innerHTML = "";
+    CAMISETAS.forEach((c, i) => {
+        if (c.pronto && i > 0 && CAMISETAS.slice(0, i).some((x) => x.pronto)) return; // un solo "Próximamente"
         const li = document.createElement("li");
         const b = document.createElement("button");
-        b.type = "button"; b.className = "chip"; b.textContent = "Ver " + c.nombre;
-        b.addEventListener("click", () => abrirVista(c, "frente"));
-        li.appendChild(b); lista.appendChild(li);
-    }
-    const rotulo = $("rotulo");
-    let rotuloActual = null;
-
-    let visible = true;
-    new IntersectionObserver((e) => { visible = e[0].isIntersecting; }, { threshold: 0.01 }).observe(cont);
-    const reloj = new THREE.Clock();
-    const G = 3.2, K = 24, C = 2.6;
-    const DOS_PI = Math.PI * 2;
-
-    function cuadro() {
-        requestAnimationFrame(cuadro);
-        const dt = Math.min(0.05, reloj.getDelta());
-        if (!visible || estado.vistaAbierta) return;
-        const t = reloj.elapsedTime;
-
-        if (!arr.activo) {
-            const quieto = encima || hoverItem || performance.now() - ultimoToque < 2200;
-            const objetivo = quieto ? 0 : OMEGA_AUTO;
-            const rapidez = Math.abs(omega) > Math.abs(OMEGA_AUTO) + 0.05 ? 1.4 : 0.9;
-            omega += (objetivo - omega) * (1 - Math.exp(-dt * rapidez));
-            angulo += omega * dt;
-        }
-        const alfa = THREE.MathUtils.clamp((omega - omegaPrev) / Math.max(dt, 0.001), -40, 40);
-        omegaPrev = omega;
-        carrusel.rotation.y = angulo;
-
-        for (const it of items) {
-            const aT = alfa * R, aC = omega * omega * R;
-            const objZ = Math.atan2(aT, G) * 0.5;
-            const objX = -Math.atan2(aC, G) * 0.55;
-            const brisa = reducido ? 0 : 0.014 * Math.sin(t * 0.9 + it.fase) + 0.008 * Math.sin(t * 1.7 + it.fase * 2);
-            it.vz += (-K * (it.az - objZ - brisa) - C * it.vz) * dt;
-            it.vx += (-K * (it.ax - objX - brisa * 0.6) - C * it.vx) * dt;
-            it.az += it.vz * dt; it.ax += it.vx * dt;
-            const objY = reducido ? 0 : 0.05 * Math.sin(t * 0.5 + it.fase);
-            it.vy += (-10 * (it.ay - objY) - 2 * it.vy) * dt;
-            it.ay += it.vy * dt;
-            it.pendulo.rotation.set(it.ax, 0, it.az);
-            it.giro.rotation.y = it.ay;
-            it.hover += ((it === hoverItem ? 1 : 0) - it.hover) * (1 - Math.exp(-dt * 10));
-            it.giro.position.z = it.hover * 0.05;
-            // la sombra sigue el balanceo
-            it.sombra.position.x = -Math.sin(it.az) * 1.2;
-            it.sombra.position.z = Math.sin(it.ax) * 1.2 + 0.05;
-            // las sombras de atrás casi no se ven (como en una foto de estudio)
-            it.base.getWorldPosition(v);
-            it.sombra.material.opacity = Math.pow(Math.max(0, v.z / R), 1.5);
-
-            // orientación respecto a la cámara: 0 = de frente
-            const yaw = angulo + it.a + it.ay;
-            const rel = ((-yaw % DOS_PI) + DOS_PI) % DOS_PI;
-            if (it.rec.giro360) {
-                const nF = it.rec.texs.length;
-                const k = Math.round(rel / (DOS_PI / nF)) % nF;
-                if (k !== it.cuadro) { it.cuadro = k; it.caras[0].material.map = it.rec.texs[k]; }
-                it.foto.rotation.y = rel - (k * DOS_PI) / nF; // la foto mira a la cámara, solo gira lo que falta
-            }
-            // una foto girada recibe un poco menos de luz
-            const luz = 0.82 + 0.18 * Math.abs(Math.cos(rel));
-            for (const c of it.caras) c.material.color.setScalar(luz);
-        }
-
-        const frente = alFrente();
-        if (frente !== rotuloActual) {
-            rotuloActual = frente;
-            const d = frente.rec.datos;
-            rotulo.innerHTML = d.pronto ? "<strong>Próximamente</strong><span>Carnaval drop</span>"
-                : "<strong>" + d.nombre + "</strong><span>" + (d.pre || "Carnaval drop") + "</span>";
-        }
-        renderer.render(escena, camara);
-    }
-    cuadro();
-    $("cargando").remove();
+        b.type = "button";
+        b.style.setProperty("--color", colorDe(c, i));
+        b.textContent = c.pronto ? "Más diseños pronto" : c.nombre;
+        if (c.pronto) b.disabled = true;
+        else b.addEventListener("click", () => {
+            const it = tend.items.find((x) => x.datos === c && !x.oculta) || tend.items.find((x) => x.datos === c);
+            abrirVista(c, "frente", it && !it.oculta ? it : null);
+        });
+        li.appendChild(b);
+        ul.appendChild(li);
+    });
 }
 
 /* =====================================================================
- * Vista de la camiseta: fotos reales
+ * Vuelo: la camiseta sale de la cuerda y aterriza en su vista
  * ===================================================================== */
+function cajaContenida(marco, img) {
+    const r = marco.getBoundingClientRect();
+    const x0 = r.left + r.width * 0.04, y0 = r.top + r.height * 0.04, w = r.width * 0.92, h = r.height * 0.92;
+    const asp = (img.naturalHeight || 1) / (img.naturalWidth || 1);
+    let cw = w, ch = w * asp;
+    if (ch > h) { ch = h; cw = h / asp; }
+    return { left: x0 + (w - cw) / 2, top: y0 + (h - ch) / 2, width: cw, height: ch };
+}
+
+function volar(img, desde, hasta, giro, duracion) {
+    const clon = document.createElement("img");
+    clon.src = img.currentSrc || img.src;
+    clon.className = "vuela";
+    Object.assign(clon.style, { left: hasta.left + "px", top: hasta.top + "px", width: hasta.width + "px", height: hasta.height + "px" });
+    document.body.appendChild(clon);
+    const sx = desde.width / hasta.width, sy = desde.height / hasta.height;
+    const ini = `translate(${desde.left - hasta.left}px, ${desde.top - hasta.top}px) scale(${sx}, ${sy})`;
+    const anim = clon.animate([
+        { transform: ini + ` rotate(${giro}rad)`, filter: "drop-shadow(0 22px 18px rgba(8,0,25,.45))" },
+        { transform: `translate(${(desde.left - hasta.left) * 0.45}px, ${(desde.top - hasta.top) * 0.45 - 40}px) scale(${(sx + 1) / 2 * 1.04}) rotate(${-giro * 0.5 - 0.06}rad)`, offset: 0.55 },
+        { transform: "none", filter: "drop-shadow(0 30px 30px rgba(0,0,0,.35))" }
+    ], { duration: duracion, easing: "cubic-bezier(.3,.7,.2,1)", fill: "forwards" });
+    return anim.finished.then(() => clon, () => clon);
+}
+
+function rectDeFoto(it) {
+    // tamaño de la foto en la cuerda sin contar el giro (para que el vuelo no se deforme)
+    const r = it.foto.getBoundingClientRect();
+    const w = it.foto.offsetWidth, h = it.foto.offsetHeight;
+    const esc = Math.min(r.width / w, r.height / h) || 1;
+    const cw = w * esc, ch = h * esc;
+    return { left: r.left + (r.width - cw) / 2, top: r.top + (r.height - ch) / 2, width: cw, height: ch };
+}
+
 let origenFoco = null, actual = null, tallaElegida = "";
 const visor = {
     fotos: [], i: 0, zoom: 1, tx: 0, ty: 0,
@@ -585,28 +536,75 @@ function actualizarPedido() {
     txt.textContent = "Pedir talla " + tallaElegida + " por WhatsApp";
 }
 
-function abrirVista(c, lado) {
+
+let itemAbierto = null, cerrandoAhora = false;
+
+function abrirVista(c, lado, item) {
+    if (estado.vistaAbierta) return;
     actual = c; origenFoco = document.activeElement;
-    $("vistaPre").textContent = (c.pre ? c.pre + " · " : "") + "Carnaval drop";
+    $("vistaPre").textContent = (c.pre ? c.pre + " · " : "") + "Carnaval Drop";
     $("vistaNombre").textContent = c.nombre;
     $("vistaFrase").textContent = c.frase || "";
     $("vistaPrecio").textContent = c.precio || "Precio por confirmar";
     pintarModelo(c); pintarTallas(c);
     visor.cargar(c, lado || "frente");
     const vista = $("vista");
+    const conVuelo = !!(item && !reducido && item.foto.complete);
+    vista.classList.toggle("vuelo", conVuelo);
+    vista.classList.toggle("llegando", conVuelo);
     vista.hidden = false; estado.vistaAbierta = true;
     document.body.classList.add("sin-scroll");
     vista.querySelector(".vista__caja").scrollTop = 0;
     if (location.hash !== "#" + c.id) history.replaceState(null, "", "#" + c.id);
     vista.querySelector(".vista__cerrar").focus({ preventScroll: true });
+    itemAbierto = item || null;
+
+    if (conVuelo) {
+        const desde = rectDeFoto(item);
+        const hasta = cajaContenida($("visorMarco"), item.foto);
+        item.el.classList.add("vacia");
+        volar(item.foto, desde, hasta, item.ang, 720).then((clon) => {
+            vista.classList.remove("llegando");
+            requestAnimationFrame(() => clon.remove());
+        });
+    }
 }
 
 function cerrarVista() {
-    $("vista").hidden = true; estado.vistaAbierta = false;
-    document.body.classList.remove("sin-scroll");
-    const vid = $("vista").querySelector("video"); if (vid) vid.pause();
+    if (!estado.vistaAbierta || cerrandoAhora) return;
+    const vista = $("vista");
+    const vid = vista.querySelector("video"); if (vid) vid.pause();
     history.replaceState(null, "", location.pathname);
-    if (origenFoco && origenFoco.focus) origenFoco.focus({ preventScroll: true });
+    const it = itemAbierto;
+    const terminar = () => {
+        vista.hidden = true; estado.vistaAbierta = false; cerrandoAhora = false;
+        vista.classList.remove("cerrando", "vuelo", "llegando");
+        document.body.classList.remove("sin-scroll");
+        if (it) { it.el.classList.remove("vacia"); it.vang += 3; }
+        itemAbierto = null;
+        if (origenFoco && origenFoco.focus) origenFoco.focus({ preventScroll: true });
+    };
+    const fotoActiva = $("visorFotos").querySelector("img.is-activa");
+    if (it && !reducido && visor.i === 0 && visor.zoom === 1 && fotoActiva && fotoActiva.complete) {
+        cerrandoAhora = true;
+        const desde = cajaContenida($("visorMarco"), fotoActiva);
+        const hasta = rectDeFoto(it);
+        vista.classList.add("llegando", "cerrando");
+        // vuelo de regreso: se anima el clon desde la vista hasta la cuerda
+        const clon = document.createElement("img");
+        clon.src = fotoActiva.currentSrc || fotoActiva.src;
+        clon.className = "vuela";
+        Object.assign(clon.style, { left: desde.left + "px", top: desde.top + "px", width: desde.width + "px", height: desde.height + "px" });
+        document.body.appendChild(clon);
+        const sx = hasta.width / desde.width, sy = hasta.height / desde.height;
+        clon.animate([
+            { transform: "none" },
+            { transform: `translate(${hasta.left - desde.left}px, ${hasta.top - desde.top}px) scale(${sx}, ${sy})` }
+        ], { duration: 520, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" }).finished.finally(() => {
+            terminar();
+            requestAnimationFrame(() => clon.remove());
+        });
+    } else terminar();
 }
 document.querySelectorAll("[data-cerrar]").forEach((el) => el.addEventListener("click", cerrarVista));
 document.addEventListener("keydown", (e) => {
@@ -619,39 +617,27 @@ document.addEventListener("keydown", (e) => {
 /* =====================================================================
  * Arranque
  * ===================================================================== */
-function sinWebGL() {
-    const cont = $("perchero");
-    cont.innerHTML = '<div class="respaldo"></div>';
-    for (const c of CAMISETAS) {
-        if (c.pronto) continue;
-        const b = document.createElement("button");
-        b.innerHTML = '<img src="' + c.frente + '" alt="Ver camiseta ' + c.nombre + '">';
-        b.addEventListener("click", () => abrirVista(c, "frente"));
-        cont.firstChild.appendChild(b);
-    }
-    $("percheroAyuda").textContent = "Toca la camiseta para verla";
-}
-
 function abrirDesdeEnlace() {
     const c = CAMISETAS.find((x) => !x.pronto && "#" + x.id === location.hash);
-    if (c && !estado.vistaAbierta) abrirVista(c, "frente");
+    if (c && !estado.vistaAbierta) abrirVista(c, "frente", null);
 }
 
-async function iniciar() {
+function iniciar() {
+    pintarBanderines();
+    lanzarConfeti();
     prepararVisor();
+    armarTendedero();
+    pintarLista();
+    animarTendedero();
     addEventListener("hashchange", abrirDesdeEnlace);
-    abrirDesdeEnlace(); // la vista funciona aunque el perchero aún esté cargando
-    let renderer;
-    try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    } catch (err) { sinWebGL(); return; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, tactil ? 1.75 : 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.domElement.setAttribute("aria-hidden", "true");
-    $("perchero").appendChild(renderer.domElement);
-    const recursos = await prepararRecursos(renderer);
-    iniciarPerchero(recursos, renderer);
+    abrirDesdeEnlace();
+    let t;
+    addEventListener("resize", () => {
+        clearTimeout(t);
+        t = setTimeout(() => { pintarBanderines(); armarTendedero(); }, 120);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(armarTendedero);
 }
 
-iniciar().catch((err) => { console.error(err); sinWebGL(); });
+iniciar();
+})();

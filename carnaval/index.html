@@ -4,60 +4,64 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Carnaval Drop | Armonic Maison</title>
-    <meta name="description" content="Carnaval Drop de Armonic Maison: camisetas edición Carnaval. Gira el perchero, mira la camiseta de cerca y pídela por WhatsApp.">
+    <meta name="description" content="Carnaval Drop de Armonic Maison: camisetas edición Carnaval de Barranquilla. Recorre el tendedero, mira la camiseta de cerca y pídela por WhatsApp.">
     <!-- BORRADOR: quitar esta línea el día del lanzamiento para que Google indexe la página. -->
     <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#2A0F5C">
     <meta property="og:title" content="Carnaval Drop | Armonic Maison">
-    <meta property="og:description" content="Camisetas edición Carnaval. El propio parche.">
+    <meta property="og:description" content="Camisetas edición Carnaval. ¡Quien lo vive es quien lo goza!">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://armonicmaison.com/carnaval">
     <meta property="og:image" content="https://armonicmaison.com/carnaval/img/315-vibes-espalda.webp">
     <link rel="canonical" href="https://armonicmaison.com/carnaval">
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/icono.png">
-    <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/glacial-indifference-2">
-    <link rel="preload" href="/assets/fonts/TAN-Garland.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="modulepreload" href="/carnaval/vendor/three.module.min.js">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Lobster&family=Luckiest+Guy&family=Poppins:wght@400;600;800&display=swap">
     <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
-    <link rel="stylesheet" href="/carnaval/carnaval.css?v=4">
-    <script type="importmap">
-        { "imports": { "three": "/carnaval/vendor/three.module.min.js" } }
-    </script>
+    <link rel="stylesheet" href="/carnaval/carnaval.css?v=5">
 </head>
 <body>
+    <!-- Banderines de colores colgando arriba -->
+    <div class="banderines" aria-hidden="true"><svg id="banderines" preserveAspectRatio="none"></svg></div>
+    <div class="confeti" id="confeti" aria-hidden="true"></div>
+
     <header class="cab">
         <a class="cab__logo" href="/" aria-label="Armonic Maison, volver al catálogo">
-            <img src="/assets/img/logo.png" alt="Armonic Maison" height="34">
+            <img src="/assets/img/logo-blanco.png" alt="Armonic Maison" height="34">
         </a>
-        <span class="cab__sello">carnaval <em>edition</em></span>
+        <span class="cab__sello">Edición<br><em>Carnaval</em></span>
     </header>
 
     <main>
         <section class="portada" aria-labelledby="titulo">
             <p class="portada__pre">Armonic Maison presenta</p>
             <h1 id="titulo" class="portada__titulo">
-                <span class="c-rojo">Car</span><span class="c-amarillo">na</span><span class="c-verde">val</span>
-                <span class="portada__drop">Drop</span>
+                <span class="picot" aria-hidden="true"><span class="l1">C</span><span class="l2">A</span><span class="l3">R</span><span class="l4">N</span><span class="l5">A</span><span class="l6">V</span><span class="l7">A</span><span class="l8">L</span></span>
+                <span class="sr">Carnaval Drop</span>
+                <span class="portada__drop" aria-hidden="true">Drop</span>
             </h1>
+            <p class="portada__lema">¡Quien lo vive es quien lo goza!</p>
         </section>
 
-        <!-- Perchero 3D (WebGL) -->
-        <section class="perchero" aria-label="Perchero con las camisetas del drop">
-            <div class="perchero__lienzo" id="perchero" tabindex="0" aria-describedby="percheroAyuda">
-                <div class="perchero__cargando" id="cargando"><span></span>Cargando el perchero…</div>
+        <!-- Tendedero: cuerda curva con las camisetas colgadas -->
+        <section class="tendedero" aria-label="Tendedero con las camisetas del drop">
+            <div class="tendedero__escena" id="tendedero" tabindex="0" aria-describedby="tendederoAyuda">
+                <svg class="tendedero__cuerda" id="cuerda" aria-hidden="true"></svg>
+                <div class="tendedero__pista" id="pista"></div>
             </div>
-            <div class="perchero__pie">
-                <p class="perchero__rotulo" id="rotulo" aria-live="polite"></p>
-                <p class="perchero__ayuda" id="percheroAyuda">Arrastra para girar · Toca una camiseta para verla</p>
-                <ul class="perchero__lista" id="lista" aria-label="Diseños disponibles"></ul>
+            <div class="tendedero__pie">
+                <p class="tendedero__ayuda" id="tendederoAyuda">Arrastra la cuerda · Toca una camiseta para verla</p>
+                <div class="tendedero__contador" aria-hidden="true"><span id="contadorActual">01</span> / <span id="contadorTotal">01</span></div>
+                <ul class="tendedero__lista" id="lista" aria-label="Diseños disponibles"></ul>
             </div>
         </section>
 
         <section class="info">
-            <div class="info__item"><span class="punto c-rojo-bg"></span><p><strong>Edición limitada</strong> Pocas unidades por diseño.</p></div>
-            <div class="info__item"><span class="punto c-amarillo-bg"></span><p><strong>Tallas S a XL</strong> Corte oversize, algodón.</p></div>
-            <div class="info__item"><span class="punto c-verde-bg"></span><p><strong>Pide por WhatsApp</strong> Eliges diseño y talla, y nos escribes.</p></div>
+            <div class="info__item"><span class="info__num c-rojo-bg">1</span><p><strong>Edición limitada</strong> Pocas unidades por diseño.</p></div>
+            <div class="info__item"><span class="info__num c-amarillo-bg">2</span><p><strong>Tallas S a XL</strong> Corte oversize, algodón.</p></div>
+            <div class="info__item"><span class="info__num c-verde-bg">3</span><p><strong>Pide por WhatsApp</strong> Eliges diseño y talla, y nos escribes.</p></div>
         </section>
     </main>
 
@@ -73,6 +77,7 @@
             <button class="vista__cerrar" type="button" data-cerrar aria-label="Cerrar"><i class="fas fa-times" aria-hidden="true"></i></button>
 
             <div class="visor">
+                <div class="visor__rayos" aria-hidden="true"></div>
                 <div class="visor__marco" id="visorMarco" aria-label="Fotos de la camiseta. Arrastra para girar, doble clic para acercar.">
                     <div class="visor__zoom" id="visorZoom"><div class="visor__fotos" id="visorFotos"></div></div>
                 </div>
@@ -109,7 +114,7 @@
 
     <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-    <script src="/carnaval/camisetas.js?v=4"></script>
-    <script type="module" src="/carnaval/carnaval.js?v=4"></script>
+    <script src="/carnaval/camisetas.js?v=5"></script>
+    <script src="/carnaval/carnaval.js?v=5"></script>
 </body>
 </html>
