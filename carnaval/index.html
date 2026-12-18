@@ -7,7 +7,7 @@
     <meta name="description" content="Carnaval Drop de Armonic Maison: camisetas edición Carnaval de Barranquilla. Recorre el tendedero, mira la camiseta de cerca y pídela por WhatsApp.">
     <!-- BORRADOR: quitar esta línea el día del lanzamiento para que Google indexe la página. -->
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#2A0F5C">
+    <meta name="theme-color" content="#ffffff">
     <meta property="og:title" content="Carnaval Drop | Armonic Maison">
     <meta property="og:description" content="Camisetas edición Carnaval. ¡Quien lo vive es quien lo goza!">
     <meta property="og:type" content="website">
@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Lobster&family=Luckiest+Guy&family=Poppins:wght@400;600;800&display=swap">
     <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
-    <link rel="stylesheet" href="/carnaval/carnaval.css?v=5">
+    <link rel="stylesheet" href="/carnaval/carnaval.css?v=6">
 </head>
 <body>
     <!-- Banderines de colores colgando arriba -->
@@ -29,7 +29,7 @@
 
     <header class="cab">
         <a class="cab__logo" href="/" aria-label="Armonic Maison, volver al catálogo">
-            <img src="/assets/img/logo-blanco.png" alt="Armonic Maison" height="34">
+            <img src="/assets/img/logo.png" alt="Armonic Maison" height="40">
         </a>
         <span class="cab__sello">Edición<br><em>Carnaval</em></span>
     </header>
@@ -43,6 +43,7 @@
                 <span class="portada__drop" aria-hidden="true">Drop</span>
             </h1>
             <p class="portada__lema">¡Quien lo vive es quien lo goza!</p>
+            <p class="cinta"><i class="fas fa-truck" aria-hidden="true"></i>Envío en 3 a 5 días · ¡Pide con tiempo y estrénala en Carnaval!</p>
         </section>
 
         <!-- Tendedero: cuerda curva con las camisetas colgadas -->
@@ -59,9 +60,10 @@
         </section>
 
         <section class="info">
-            <div class="info__item"><span class="info__num c-rojo-bg">1</span><p><strong>Edición limitada</strong> Pocas unidades por diseño.</p></div>
-            <div class="info__item"><span class="info__num c-amarillo-bg">2</span><p><strong>Tallas S a XL</strong> Corte oversize, algodón.</p></div>
-            <div class="info__item"><span class="info__num c-verde-bg">3</span><p><strong>Pide por WhatsApp</strong> Eliges diseño y talla, y nos escribes.</p></div>
+            <div class="info__item" style="--color: var(--rojo)"><span class="info__num c-rojo-bg">1</span><p><strong>Edición limitada</strong> Pocas unidades por diseño.</p></div>
+            <div class="info__item" style="--color: var(--amarillo)"><span class="info__num c-amarillo-bg">2</span><p><strong>Tres gramajes</strong> 100 g, 150 g o 250 g. Tallas S a XL.</p></div>
+            <div class="info__item" style="--color: var(--verde)"><span class="info__num c-verde-bg">3</span><p><strong>Pide por WhatsApp</strong> Eliges diseño, gramaje y talla, y nos escribes.</p></div>
+            <div class="info__item" style="--color: var(--azul)"><span class="info__num" style="background: var(--azul)">4</span><p><strong>Envío en 3 a 5 días</strong> ¡Pide con tiempo para tenerla antes de Carnaval!</p></div>
         </section>
     </main>
 
@@ -101,6 +103,10 @@
                     <figcaption>En el modelo</figcaption>
                 </figure>
 
+                <p class="detalle__etiqueta">Elige el gramaje de la tela</p>
+                <div class="gramajes" id="gramajes" role="radiogroup" aria-label="Gramaje"></div>
+                <p class="detalle__gramaje-nota">Más gramos = tela más gruesa y pesada.</p>
+
                 <p class="detalle__etiqueta">Elige tu talla</p>
                 <div class="tallas" id="tallas" role="radiogroup" aria-label="Talla"></div>
 
@@ -108,13 +114,17 @@
                     <i class="fab fa-whatsapp" aria-hidden="true"></i> <span id="pedirTexto">Elige una talla</span>
                 </a>
                 <p class="detalle__nota">Se abre WhatsApp con tu pedido escrito; aquí no pagas nada.</p>
+                <div class="envio">
+                    <i class="fas fa-truck" aria-hidden="true"></i>
+                    <p><strong>Envío en 3 a 5 días.</strong> ¡Pide con tiempo para estrenarla en Carnaval!</p>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-    <script src="/carnaval/camisetas.js?v=5"></script>
-    <script src="/carnaval/carnaval.js?v=5"></script>
+    <script src="/carnaval/camisetas.js?v=6"></script>
+    <script src="/carnaval/carnaval.js?v=6"></script>
 </body>
 </html>

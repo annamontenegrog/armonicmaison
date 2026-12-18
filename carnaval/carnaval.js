@@ -10,6 +10,7 @@
 
 const CAMISETAS = window.CAMISETAS || [];
 const WHATSAPP = window.WHATSAPP || "";
+const GRAMAJES = window.GRAMAJES || [];
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tactil = matchMedia("(pointer: coarse)").matches;
 const DOBLE = tactil ? "Doble toque" : "Doble clic";
@@ -37,12 +38,13 @@ function pintarBanderines() {
     const W = innerWidth, H = 120;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     let html = "";
-    const cuerdas = [{ y0: 6, caida: 34, paso: 46, tam: 30 }, { y0: -6, caida: 60, paso: 58, tam: 36 }];
+    const cuerdas = W < 700 ? [{ y0: 4, caida: 18, paso: 34, tam: 22 }]
+        : [{ y0: 6, caida: 34, paso: 46, tam: 30 }, { y0: -6, caida: 60, paso: 58, tam: 36 }];
     cuerdas.forEach((k, ci) => {
         const y = (x) => k.y0 + k.caida * Math.sin(Math.PI * x / W);
         let d = "M0 " + y(0);
         for (let x = 10; x <= W; x += 10) d += " L" + x + " " + y(x).toFixed(1);
-        html += `<path d="${d}" fill="none" stroke="rgba(255,246,224,.55)" stroke-width="1.5"/>`;
+        html += `<path d="${d}" fill="none" stroke="rgba(23,7,53,.45)" stroke-width="1.5"/>`;
         let j = ci * 3;
         for (let x = k.paso / 2 + ci * 20; x < W; x += k.paso, j++) {
             const yy = y(x), s = k.tam, col = COLORES[j % COLORES.length];
@@ -377,7 +379,7 @@ function rectDeFoto(it) {
     return { left: r.left + (r.width - cw) / 2, top: r.top + (r.height - ch) / 2, width: cw, height: ch };
 }
 
-let origenFoco = null, actual = null, tallaElegida = "";
+let origenFoco = null, actual = null, tallaElegida = "", gramajeElegido = "";
 const visor = {
     fotos: [], i: 0, zoom: 1, tx: 0, ty: 0,
     gesto: { activo: false }, ultimoTap: { t: 0, x: 0, y: 0 }
@@ -391,13 +393,36 @@ function prepararVisor() {
     const pintar = () => {
         capa.style.transform = `translate(${visor.tx}px, ${visor.ty}px) scale(${visor.zoom})`;
     };
+    // Con dos fotos (frente/espalda) la camiseta es una tarjeta de dos caras que gira en 3D.
+    visor.giro = 0;
+    visor.ponerGiro = (grados, suave) => {
+        visor.giro = grados;
+        pila.classList.toggle("girando", !suave);
+        pila.style.transform = visor.fotos.length === 2 ? `rotateY(${grados}deg)` : "";
+        const n = ((grados % 360) + 360) % 360;
+        const atras = n > 90 && n < 270;
+        if (visor.fotos.length === 2 && atras !== (visor.i === 1)) {
+            visor.i = atras ? 1 : 0;
+            [...pila.children].forEach((img, j) => img.classList.toggle("is-activa", j === visor.i));
+            document.querySelectorAll("[data-lado]").forEach((b) => b.classList.toggle("is-activo", b.dataset.lado === (atras ? "espalda" : "frente")));
+        }
+    };
     visor.mostrarCuadro = (k, suave = true) => {
         const n = visor.fotos.length;
+        if (n === 2) {
+            // gira por el camino corto hasta la cara pedida
+            const meta = ((k % 2) + 2) % 2 === 1 ? 180 : 0;
+            const actualN = ((visor.giro % 360) + 360) % 360;
+            let delta = meta - actualN;
+            if (delta > 180) delta -= 360; if (delta < -180) delta += 360;
+            if (Math.abs(delta) < 1 && Math.abs(meta - actualN) < 1) delta = 0;
+            visor.ponerGiro(visor.giro + delta, suave);
+            return;
+        }
         visor.i = ((k % n) + n) % n;
         pila.classList.toggle("sin-fundido", !suave);
         [...pila.children].forEach((img, j) => img.classList.toggle("is-activa", j === visor.i));
-        const lado = n === 2 ? (visor.i === 0 ? "frente" : "espalda")
-            : (Math.cos((visor.i / n) * Math.PI * 2) >= 0 ? "frente" : "espalda");
+        const lado = Math.cos((visor.i / n) * Math.PI * 2) >= 0 ? "frente" : "espalda";
         document.querySelectorAll("[data-lado]").forEach((b) => b.classList.toggle("is-activo", b.dataset.lado === lado));
     };
     const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -414,7 +439,7 @@ function prepararVisor() {
     visor.quitarZoom = () => {
         visor.zoom = 1; visor.tx = 0; visor.ty = 0;
         marco.classList.remove("con-zoom");
-        $("visorAyuda").textContent = (visor.fotos.length > 2 ? "Arrastra para girar" : "Arrastra para ver el otro lado") + " · " + DOBLE + " para hacer zoom";
+        $("visorAyuda").textContent = (visor.fotos.length > 2 ? "Arrastra para girar" : "Arrastra para girar la camiseta") + " · " + DOBLE + " para hacer zoom";
         $("btnZoom").innerHTML = '<i class="fas fa-search-plus" aria-hidden="true"></i>';
         pintar();
     };
@@ -444,12 +469,9 @@ function prepararVisor() {
                     g.acum -= Math.sign(g.acum) * paso;
                 }
             } else {
-                // con dos fotos: la camiseta acompaña un poco el dedo y cambia de lado al pasar el umbral
-                pila.style.transform = `translateX(${(e.clientX - g.ix) * 0.18}px)`;
-                if (Math.abs(e.clientX - g.ix) > 70 && !g.cambio) {
-                    g.cambio = true;
-                    visor.mostrarCuadro(visor.i + 1);
-                }
+                // con dos fotos: la camiseta gira siguiendo el mouse o el dedo
+                if (g.giroInicial === undefined) g.giroInicial = visor.giro;
+                visor.ponerGiro(g.giroInicial + (e.clientX - g.ix) * (360 / Math.max(320, marco.clientWidth * 1.4)), false);
             }
         }
         g.x = e.clientX; g.y = e.clientY;
@@ -459,7 +481,10 @@ function prepararVisor() {
         g.activo = false;
         marco.classList.remove("arrastrando");
         capa.classList.remove("sin-transicion");
-        pila.style.transform = "";
+        if (visor.fotos.length === 2 && g.giroInicial !== undefined) {
+            // al soltar, se acomoda en la cara más cercana
+            visor.ponerGiro(Math.round(visor.giro / 180) * 180, true);
+        }
         if (!g.movido) {
             const ahora = performance.now();
             if (ahora - visor.ultimoTap.t < 320 && Math.hypot(e.clientX - visor.ultimoTap.x, e.clientY - visor.ultimoTap.y) < 30) {
@@ -491,8 +516,18 @@ function prepararVisor() {
             if (j > 1) img.loading = "lazy";
             pila.appendChild(img);
         });
+        pila.classList.toggle("doble", visor.fotos.length === 2);
         visor.quitarZoom();
-        visor.mostrarCuadro(lado === "espalda" ? (visor.fotos.length === 2 ? 1 : Math.round(visor.fotos.length / 2)) : 0, false);
+        visor.i = -1;
+        if (visor.fotos.length === 2) visor.ponerGiro(lado === "espalda" ? 180 : 0, false);
+        else { pila.style.transform = ""; visor.mostrarCuadro(lado === "espalda" ? Math.round(visor.fotos.length / 2) : 0, false); }
+    };
+    // pequeño giro de muestra para que se note que la camiseta se puede girar
+    visor.amague = () => {
+        if (reducido || visor.fotos.length !== 2 || visor.zoom > 1) return;
+        const base = visor.giro;
+        visor.ponerGiro(base + 28, true);
+        setTimeout(() => { if (!visor.gesto.activo) visor.ponerGiro(base, true); }, 520);
     };
 }
 
@@ -524,13 +559,54 @@ function pintarTallas(c) {
     actualizarPedido();
 }
 
+const precioDe = (c, g) => (c.precios && c.precios[g]) || c.precio || "";
+
+function gramajesDe(c) {
+    if (!c.precios) return GRAMAJES;
+    return GRAMAJES.filter((x) => x.g in c.precios);
+}
+
+function pintarGramajes(c) {
+    const cont = $("gramajes");
+    cont.innerHTML = "";
+    const lista = gramajesDe(c);
+    const ini = lista.find((x) => x.inicial) || lista[0];
+    gramajeElegido = ini ? ini.g : "";
+    lista.forEach((x) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "gramaje";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", x.g === gramajeElegido ? "true" : "false");
+        const p = precioDe(c, x.g);
+        b.innerHTML = `<b>${x.g} g</b><span>${x.nombre}</span><small>${p || "Por confirmar"}</small>`;
+        b.title = x.detalle || "";
+        b.addEventListener("click", () => {
+            gramajeElegido = x.g;
+            cont.querySelectorAll(".gramaje").forEach((o) => o.setAttribute("aria-checked", o === b ? "true" : "false"));
+            pintarPrecio();
+            actualizarPedido();
+        });
+        cont.appendChild(b);
+    });
+    cont.parentElement.querySelectorAll(".detalle__etiqueta")[0].hidden = !lista.length;
+    pintarPrecio();
+}
+
+function pintarPrecio() {
+    const g = GRAMAJES.find((x) => x.g === gramajeElegido);
+    const p = precioDe(actual, gramajeElegido);
+    $("vistaPrecio").textContent = (p || "Precio por confirmar") + (g ? " · " + g.g + " g" : "");
+}
+
 function actualizarPedido() {
     const a = $("pedir"), txt = $("pedirTexto");
     if (!tallaElegida) {
         a.classList.add("is-inactivo"); a.setAttribute("aria-disabled", "true"); a.href = "#";
         txt.textContent = "Elige una talla"; return;
     }
-    const msg = "Hola Armonic Maison 👋 Quiero la camiseta " + actual.nombre + " del Carnaval Drop en talla " + tallaElegida + ".";
+    const g = gramajeElegido ? ", gramaje " + gramajeElegido + " g" : "";
+    const p = precioDe(actual, gramajeElegido);
+    const msg = "Hola Armonic Maison 👋 Quiero la camiseta " + actual.nombre + " del Carnaval Drop en talla " + tallaElegida + g + (p ? " (" + p + ")" : "") + ".";
     a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
     a.classList.remove("is-inactivo"); a.removeAttribute("aria-disabled");
     txt.textContent = "Pedir talla " + tallaElegida + " por WhatsApp";
@@ -545,8 +621,7 @@ function abrirVista(c, lado, item) {
     $("vistaPre").textContent = (c.pre ? c.pre + " · " : "") + "Carnaval Drop";
     $("vistaNombre").textContent = c.nombre;
     $("vistaFrase").textContent = c.frase || "";
-    $("vistaPrecio").textContent = c.precio || "Precio por confirmar";
-    pintarModelo(c); pintarTallas(c);
+    pintarModelo(c); pintarGramajes(c); pintarTallas(c);
     visor.cargar(c, lado || "frente");
     const vista = $("vista");
     const conVuelo = !!(item && !reducido && item.foto.complete);
@@ -566,8 +641,9 @@ function abrirVista(c, lado, item) {
         volar(item.foto, desde, hasta, item.ang, 720).then((clon) => {
             vista.classList.remove("llegando");
             requestAnimationFrame(() => clon.remove());
+            setTimeout(visor.amague, 250);
         });
-    }
+    } else setTimeout(visor.amague, 600);
 }
 
 function cerrarVista() {
